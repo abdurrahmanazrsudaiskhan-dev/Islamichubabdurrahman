@@ -1,0 +1,6 @@
+{
+  "name": "Islamic World AI",
+  "description": "عالمِ اسلام AI — A multilingual Islamic super app featuring an authentic Gemini-powered Islamic AI assistant, prayer times, Qibla compass, Quran reader, Hanafi inheritance & Zakat calculators, Qaza trackers, Azkar, Hajj guide, and Islamic calendar.",
+  "requestFramePermissions": ["geolocation", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

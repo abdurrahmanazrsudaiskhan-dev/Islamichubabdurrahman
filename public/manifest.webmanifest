@@ -1,0 +1,57 @@
+{
+  "id": "/",
+  "name": "Islamic World AI — عالمِ اسلام AI",
+  "short_name": "IslamicWorld",
+  "description": "Offline-ready multilingual Islamic super app with AI guidance, prayer times, Qibla, Holy Quran, Azkar, Zakat, Hanafi Inheritance, and Will generator.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "lang": "en",
+  "dir": "ltr",
+  "theme_color": "#064E3B",
+  "background_color": "#061210",
+  "categories": ["education", "lifestyle", "books"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Islamic AI Assistant",
+      "short_name": "Islamic AI",
+      "url": "/?module=ai-chat",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Holy Quran",
+      "short_name": "Quran",
+      "url": "/?module=quran",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Prayer Times & Qibla",
+      "short_name": "Prayer",
+      "url": "/?module=prayer",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

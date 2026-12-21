@@ -1,0 +1,292 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const ANDROID_DIR = path.join(ROOT, 'android');
+const APP_DIR = path.join(ANDROID_DIR, 'app');
+const MAIN_DIR = path.join(APP_DIR, 'src', 'main');
+const RES_DIR = path.join(MAIN_DIR, 'res');
+
+const APP_ID = process.env.ANDROID_APP_ID || 'ai.islamicworld.app';
+const APP_NAME = process.env.ANDROID_APP_NAME || 'Islamic World AI';
+const VERSION_NAME = process.env.ANDROID_VERSION_NAME || '1.0.0';
+const VERSION_CODE = Number(process.env.ANDROID_VERSION_CODE || 1);
+const COMPILE_SDK = Number(process.env.ANDROID_COMPILE_SDK || 36);
+const TARGET_SDK = Number(process.env.ANDROID_TARGET_SDK || 36);
+const MIN_SDK = Number(process.env.ANDROID_MIN_SDK || 24);
+
+if (!fs.existsSync(ANDROID_DIR)) {
+  console.error('Missing ./android directory. Run "npx cap add android" first.');
+  process.exit(1);
+}
+
+const ensureDir = (dir) => fs.mkdirSync(dir, { recursive: true });
+const writeFile = (filePath, content) => {
+  ensureDir(path.dirname(filePath));
+  fs.writeFileSync(filePath, content, 'utf8');
+};
+
+// 1) Update android/variables.gradle for Android 16 (API 36)
+const variablesGradlePath = path.join(ANDROID_DIR, 'variables.gradle');
+if (fs.existsSync(variablesGradlePath)) {
+  let vars = fs.readFileSync(variablesGradlePath, 'utf8');
+  vars = vars
+    .replace(/minSdkVersion\s*=\s*\d+/g, `minSdkVersion = ${MIN_SDK}`)
+    .replace(/compileSdkVersion\s*=\s*\d+/g, `compileSdkVersion = ${COMPILE_SDK}`)
+    .replace(/targetSdkVersion\s*=\s*\d+/g, `targetSdkVersion = ${TARGET_SDK}`);
+  fs.writeFileSync(variablesGradlePath, vars, 'utf8');
+  console.log(`Updated variables.gradle -> minSdk=${MIN_SDK}, compileSdk=${COMPILE_SDK}, targetSdk=${TARGET_SDK}`);
+}
+
+// 2) Patch android/app/build.gradle: versionCode 1, versionName 1.0.0, API 36, R8, env-var release signing
+const appGradlePath = path.join(APP_DIR, 'build.gradle');
+if (fs.existsSync(appGradlePath)) {
+  let gradle = fs.readFileSync(appGradlePath, 'utf8');
+  gradle = gradle
+    .replace(/applicationId\s+["'][^"']+["']/, `applicationId "${APP_ID}"`)
+    .replace(/versionCode\s+\d+/, `versionCode ${VERSION_CODE}`)
+    .replace(/versionName\s+["'][^"']+["']/, `versionName "${VERSION_NAME}"`);
+
+  // Ensure release buildType enables R8 minification, shrinkResources, and conditional signingConfig
+  const btMarker = 'buildTypes {';
+  const btIndex = gradle.indexOf(btMarker);
+  if (btIndex !== -1) {
+    const releaseMatch = gradle.slice(btIndex).match(/\brelease\s*\{/);
+    if (releaseMatch && releaseMatch.index !== undefined) {
+      const start = btIndex + releaseMatch.index;
+      const openBrace = gradle.indexOf('{', start);
+      let depth = 0;
+      let end = -1;
+      for (let i = openBrace; i < gradle.length; i++) {
+        if (gradle[i] === '{') depth++;
+        else if (gradle[i] === '}') {
+          depth--;
+          if (depth === 0) {
+            end = i + 1;
+            break;
+          }
+        }
+      }
+      if (end !== -1) {
+        const releaseReplacement = `release {
+            if (System.getenv("ANDROID_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }`;
+        gradle = gradle.slice(0, start) + releaseReplacement + gradle.slice(end);
+      }
+    }
+  }
+
+  // Inject signingConfigs.release right before buildTypes { (idempotent)
+  if (!gradle.includes('signingConfigs {')) {
+    const signingBlock = `    signingConfigs {
+        release {
+            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+`;
+    gradle = gradle.replace(/(\s*)buildTypes\s*\{/, `\n${signingBlock}$1buildTypes {`);
+  }
+
+  fs.writeFileSync(appGradlePath, gradle, 'utf8');
+  console.log(`Updated app/build.gradle -> ${APP_ID} v${VERSION_NAME} (${VERSION_CODE})`);
+}
+
+// 3) Copy ProGuard / R8 keep rules
+const proguardSrc = path.join(ROOT, 'android-config', 'proguard-rules.pro');
+if (fs.existsSync(proguardSrc)) {
+  fs.copyFileSync(proguardSrc, path.join(APP_DIR, 'proguard-rules.pro'));
+  console.log('Copied android-config/proguard-rules.pro');
+}
+
+// 4) Write minimal-permission Google Play compliant AndroidManifest.xml
+const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Strictly necessary network permissions for Quran API, Prayer API & AI assistant -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Optional foreground-only location for accurate prayer times, Qibla & nearby mosques -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Optional microphone solely for user-initiated Voice Input in Islamic AI chat -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Optional notifications for prayer reminders (Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Optional gentle haptic feedback on Tasbeeh counter -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Explicitly strip unnecessary permissions from transitive libraries -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+
+    <!-- Mark hardware features optional so all phones/tablets can install from Google Play -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="\${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>
+`;
+writeFile(path.join(MAIN_DIR, 'AndroidManifest.xml'), manifestXml);
+console.log('Wrote minimal-permission AndroidManifest.xml');
+
+// 5) Write branding resources: colors.xml, strings.xml, styles.xml (Android 12+ Splash Screen)
+writeFile(
+  path.join(RES_DIR, 'values', 'colors.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#064E3B</color>
+    <color name="colorPrimaryDark">#04241B</color>
+    <color name="colorAccent">#C89B3C</color>
+    <color name="ic_launcher_background">#064E3B</color>
+    <color name="splash_background">#061210</color>
+</resources>
+`,
+);
+
+writeFile(
+  path.join(RES_DIR, 'values', 'strings.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${APP_NAME}</string>
+    <string name="title_activity_main">${APP_NAME}</string>
+    <string name="package_name">${APP_ID}</string>
+    <string name="custom_url_scheme">${APP_ID}</string>
+</resources>
+`,
+);
+
+writeFile(
+  path.join(RES_DIR, 'values', 'styles.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@color/colorPrimary</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash_screen</item>
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+</resources>
+`,
+);
+
+// 6) Adaptive icon XMLs + splash screen drawable
+writeFile(
+  path.join(RES_DIR, 'mipmap-anydpi-v26', 'ic_launcher.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+`,
+);
+
+writeFile(
+  path.join(RES_DIR, 'mipmap-anydpi-v26', 'ic_launcher_round.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+`,
+);
+
+writeFile(
+  path.join(RES_DIR, 'drawable', 'splash_screen.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:width="180dp"
+        android:height="180dp"
+        android:gravity="center"
+        android:drawable="@drawable/ic_splash_logo" />
+</layer-list>
+`,
+);
+
+// 7) Copy genuine RGBA PNG launcher & splash assets into Android res directories
+const iconAny = path.join(ROOT, 'public', 'pwa-512x512.png');
+const iconMaskable = path.join(ROOT, 'public', 'pwa-maskable-512x512.png');
+const densities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
+
+if (fs.existsSync(iconAny) && fs.existsSync(iconMaskable)) {
+  for (const d of densities) {
+    const target = path.join(RES_DIR, `mipmap-${d}`);
+    ensureDir(target);
+    fs.copyFileSync(iconAny, path.join(target, 'ic_launcher.png'));
+    fs.copyFileSync(iconMaskable, path.join(target, 'ic_launcher_round.png'));
+    fs.copyFileSync(iconMaskable, path.join(target, 'ic_launcher_foreground.png'));
+  }
+  ensureDir(path.join(RES_DIR, 'drawable'));
+  fs.copyFileSync(iconMaskable, path.join(RES_DIR, 'drawable', 'ic_splash_logo.png'));
+  console.log('Copied launcher icons & Android 12+ splash emblem into Android resources.');
+}
+
+console.log('Android 16 (API 36) Google Play Store configuration complete.');
