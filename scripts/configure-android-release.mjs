@@ -186,7 +186,9 @@ const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
 writeFile(path.join(MAIN_DIR, 'AndroidManifest.xml'), manifestXml);
 console.log('Wrote minimal-permission AndroidManifest.xml');
 
-// 5) Write branding resources: colors.xml, strings.xml, styles.xml (Android 12+ Splash Screen)
+// 5) Write branding resources: colors.xml, ic_launcher_background.xml (single source of truth), strings.xml, styles.xml
+// Note: Capacitor 8 template ships res/values/ic_launcher_background.xml — updating it directly (instead of
+// duplicating ic_launcher_background in colors.xml) prevents AAPT2 "[color/ic_launcher_background] Duplicate resources".
 writeFile(
   path.join(RES_DIR, 'values', 'colors.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
@@ -194,8 +196,16 @@ writeFile(
     <color name="colorPrimary">#064E3B</color>
     <color name="colorPrimaryDark">#04241B</color>
     <color name="colorAccent">#C89B3C</color>
-    <color name="ic_launcher_background">#064E3B</color>
     <color name="splash_background">#061210</color>
+</resources>
+`,
+);
+
+writeFile(
+  path.join(RES_DIR, 'values', 'ic_launcher_background.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#064E3B</color>
 </resources>
 `,
 );
@@ -326,6 +336,31 @@ if (fs.existsSync(iconAny) && fs.existsSync(iconMaskable)) {
   ensureDir(path.join(RES_DIR, 'drawable'));
   fs.copyFileSync(iconMaskable, path.join(RES_DIR, 'drawable', 'ic_splash_logo.png'));
   console.log('Copied launcher icons & Android 12+ splash emblem into Android resources.');
+}
+
+// 8) Verify zero duplicate resource names inside res/values/*.xml (prevents AAPT2 merge errors)
+const valuesDir = path.join(RES_DIR, 'values');
+if (fs.existsSync(valuesDir)) {
+  const seen = new Map();
+  const duplicates = [];
+  for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) {
+    const xml = fs.readFileSync(path.join(valuesDir, file), 'utf8');
+    const regex = /<(color|string|style|dimen|bool|integer|array)\s+name="([^"]+)"/g;
+    let m;
+    while ((m = regex.exec(xml)) !== null) {
+      const key = `${m[1]}/${m[2]}`;
+      if (seen.has(key)) {
+        duplicates.push(`${key}: ${seen.get(key)} & ${file}`);
+      } else {
+        seen.set(key, file);
+      }
+    }
+  }
+  if (duplicates.length > 0) {
+    console.error('Duplicate Android resources detected:\n' + duplicates.join('\n'));
+    process.exit(1);
+  }
+  console.log(`Resource audit passed: ${seen.size} unique values resources, 0 duplicates.`);
 }
 
 console.log('Android 16 (API 36) Google Play Store configuration complete.');
