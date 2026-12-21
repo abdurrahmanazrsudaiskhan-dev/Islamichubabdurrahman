@@ -5,7 +5,6 @@ const config = {
   appId: 'ai.islamicworld.app',
   appName: 'Islamic World AI',
   webDir: 'dist',
-  bundledWebRuntime: false,
   server: {
     androidScheme: 'https',
     hostname: 'app.islamicworld.ai',

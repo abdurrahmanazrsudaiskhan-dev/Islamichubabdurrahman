@@ -12,6 +12,7 @@ on:
       - 'scripts/configure-android-release.mjs'
       - 'android-config/**'
       - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
 
 jobs:
@@ -34,6 +35,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'npm'
 
       - name: Verify Node.js & npm versions
         run: |
@@ -51,23 +53,26 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
-      - name: Install web dependencies
-        run: npm install --legacy-peer-deps
+      - name: Install web dependencies cleanly from package-lock.json
+        run: npm ci
+
+      - name: Type-check web source
+        run: npm run lint
 
       - name: Build production web bundle
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
         run: npm run build
 
-      - name: Generate Capacitor Android project & sync assets
+      - name: Generate Capacitor 9 Android project & sync assets
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
+          npm install --no-save @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
           npx cap --version
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
           chmod +x android/gradlew
 
-      - name: Configure Android 16 (API 36), minimal permissions, adaptive icons & splash
+      - name: Configure Android 16 (API 36), minimal permissions, locales, adaptive icons & splash
         run: node scripts/configure-android-release.mjs
 
       - name: Prepare upload keystore from GitHub Secrets (if configured)

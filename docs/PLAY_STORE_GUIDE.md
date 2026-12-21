@@ -35,9 +35,9 @@
 
 ### Local Build Alternative (Android Studio — requires Node.js 24+)
 ```bash
-npm install --legacy-peer-deps
+npm ci
 VITE_API_BASE_URL="https://<your-live-domain>" npm run build
-npm install --no-save --legacy-peer-deps @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
+npm install --no-save @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
 npx cap add android
 npx cap sync android
 node scripts/configure-android-release.mjs
