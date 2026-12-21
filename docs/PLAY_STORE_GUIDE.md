@@ -33,11 +33,11 @@
    - `Islamic-World-AI-v1.0.0-R8-Mapping` (`mapping.txt`)
    - `Islamic-World-AI-v1.0.0-Test-APK` (`app-debug.apk` for direct phone testing)
 
-### Local Build Alternative (Android Studio)
+### Local Build Alternative (Android Studio — requires Node.js 24+)
 ```bash
 npm install --legacy-peer-deps
 VITE_API_BASE_URL="https://<your-live-domain>" npm run build
-npm install --no-save --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android
+npm install --no-save --legacy-peer-deps @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
 npx cap add android
 npx cap sync android
 node scripts/configure-android-release.mjs
