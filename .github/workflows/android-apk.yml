@@ -31,7 +31,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 24 (required by @capacitor/cli@9+)
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -64,9 +64,9 @@ jobs:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
         run: npm run build
 
-      - name: Generate Capacitor 9 Android project & sync assets
+      - name: Generate Capacitor 8 Android project (native API 36 / AGP 8.13 / Gradle 8.14)
         run: |
-          npm install --no-save @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
+          npm install --no-save @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
           npx cap --version
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
@@ -74,6 +74,17 @@ jobs:
 
       - name: Configure Android 16 (API 36), minimal permissions, locales, adaptive icons & splash
         run: node scripts/configure-android-release.mjs
+
+      - name: Build Debug APK (for direct sideload testing on Android phones)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Test APK (.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Islamic-World-AI-v1.0.0-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
       - name: Prepare upload keystore from GitHub Secrets (if configured)
         id: keystore
@@ -103,7 +114,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --no-daemon
+        run: ./gradlew bundleRelease --no-daemon --stacktrace
 
       - name: Verify AAB signature
         if: steps.keystore.outputs.signed == 'true'
@@ -113,10 +124,6 @@ jobs:
       - name: Clean up temporary keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/upload-keystore.jks"
-
-      - name: Build Debug APK (for direct sideload testing on Android phones)
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload Play Store Release AAB (.aab)
         uses: actions/upload-artifact@v4
@@ -131,10 +138,3 @@ jobs:
           name: Islamic-World-AI-v1.0.0-R8-Mapping
           path: android/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
-
-      - name: Upload Test APK (.apk)
-        uses: actions/upload-artifact@v4
-        with:
-          name: Islamic-World-AI-v1.0.0-Test-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error

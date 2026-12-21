@@ -33,11 +33,11 @@
    - `Islamic-World-AI-v1.0.0-R8-Mapping` (`mapping.txt`)
    - `Islamic-World-AI-v1.0.0-Test-APK` (`app-debug.apk` for direct phone testing)
 
-### Local Build Alternative (Android Studio — requires Node.js 24+)
+### Local Build Alternative (Android Studio — Node.js 22/24+ & Java 21)
 ```bash
 npm ci
 VITE_API_BASE_URL="https://<your-live-domain>" npm run build
-npm install --no-save @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
+npm install --no-save @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
 npx cap add android
 npx cap sync android
 node scripts/configure-android-release.mjs
