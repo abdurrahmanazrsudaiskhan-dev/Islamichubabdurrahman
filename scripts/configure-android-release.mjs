@@ -152,6 +152,7 @@ const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config"
         android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/AppTheme">
@@ -207,6 +208,38 @@ writeFile(
     <string name="title_activity_main">${APP_NAME}</string>
     <string name="package_name">${APP_ID}</string>
     <string name="custom_url_scheme">${APP_ID}</string>
+</resources>
+`,
+);
+
+// Localized Android launcher labels & per-app language list (English, Urdu, Arabic)
+writeFile(
+  path.join(RES_DIR, 'xml', 'locales_config.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="ur" />
+    <locale android:name="ar" />
+</locale-config>
+`,
+);
+
+writeFile(
+  path.join(RES_DIR, 'values-ur', 'strings.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">عالمِ اسلام AI</string>
+    <string name="title_activity_main">عالمِ اسلام AI</string>
+</resources>
+`,
+);
+
+writeFile(
+  path.join(RES_DIR, 'values-ar', 'strings.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">عالم الإسلام AI</string>
+    <string name="title_activity_main">عالم الإسلام AI</string>
 </resources>
 `,
 );
