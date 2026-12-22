@@ -5,8 +5,56 @@ import type { Language } from '../types/app';
  *  - Web / hosted server (same-origin relative "/api/...")
  *  - Standalone Capacitor Android APK/AAB (set VITE_API_BASE_URL to your live HTTPS server URL)
  */
-const RAW_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '';
-const NORMALIZED_BASE = RAW_BASE.trim().replace(/\/+$/, '');
+const RAW_ENV_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '';
+const ENV_NORMALIZED_BASE = RAW_ENV_BASE.trim().replace(/\/+$/, '');
+const STORAGE_KEY_API_BASE = 'iw_api_base_url';
+
+export function normalizeAndValidateServerUrl(raw: string): string | null {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const isHttps = parsed.protocol === 'https:';
+    const isLocalHttp = parsed.protocol === 'http:' && parsed.hostname === 'localhost';
+    if (!isHttps && !isLocalHttp) return null;
+    if (parsed.username || parsed.password) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function readSavedBase(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY_API_BASE) || '';
+    return normalizeAndValidateServerUrl(stored) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveApiBaseUrl(rawUrl: string): string | null {
+  const valid = normalizeAndValidateServerUrl(rawUrl);
+  if (!valid) return null;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_API_BASE, valid);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return valid;
+}
+
+export function clearSavedApiBaseUrl(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(STORAGE_KEY_API_BASE);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function isNativeAndroidApp(): boolean {
   if (typeof window === 'undefined') return false;
@@ -24,20 +72,107 @@ export function isNativeAndroidApp(): boolean {
   );
 }
 
-export function isApiBaseConfigured(): boolean {
-  if (NORMALIZED_BASE) {
-    return NORMALIZED_BASE.startsWith('https://') || NORMALIZED_BASE.startsWith('http://localhost');
-  }
-  return !isNativeAndroidApp();
+export function getApiBaseUrl(): string {
+  const saved = readSavedBase();
+  if (saved) return saved;
+  return normalizeAndValidateServerUrl(ENV_NORMALIZED_BASE) || '';
 }
 
-export function getApiBaseUrl(): string {
-  return NORMALIZED_BASE;
+export function isApiBaseConfigured(): boolean {
+  const base = getApiBaseUrl();
+  if (base) return true;
+  return !isNativeAndroidApp();
 }
 
 export function apiUrl(path: string): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  return NORMALIZED_BASE ? `${NORMALIZED_BASE}${cleanPath}` : cleanPath;
+  const base = getApiBaseUrl();
+  return base ? `${base}${cleanPath}` : cleanPath;
+}
+
+export async function testApiHealth(
+  rawUrl: string,
+  lang: Language = 'en',
+): Promise<{ ok: boolean; normalizedUrl?: string; message: string }> {
+  const valid = normalizeAndValidateServerUrl(rawUrl);
+  if (!valid) {
+    return {
+      ok: false,
+      message:
+        lang === 'ur'
+          ? 'براہِ کرم درست https:// سرور لنک لکھیں۔'
+          : lang === 'ar'
+            ? 'يرجى إدخال رابط خادم https:// صحيح.'
+            : 'Please enter a valid https:// server URL.',
+    };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(`${valid}/api/health`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    const text = (await res.text()).trim();
+    if (text.startsWith('<') || !text) {
+      return {
+        ok: false,
+        message:
+          lang === 'ur'
+            ? 'اس لنک سے AI سرور کا JSON جواب نہیں ملا (یہ پریویو یا لاگ اِن صفحہ ہو سکتا ہے)۔ براہِ کرم پبلش شدہ پبلک HTTPS لنک استعمال کریں۔'
+            : lang === 'ar'
+              ? 'لم يُرجع هذا الرابط استجابة JSON صالحة (قد يكون رابط معاينة أو تسجيل دخول). استخدم الرابط العام المنشور.'
+              : 'This URL returned a web/login page instead of JSON. Please use your published public HTTPS backend URL.',
+      };
+    }
+    const json = JSON.parse(text) as { ok?: boolean; hasGeminiKey?: boolean };
+    if (!res.ok || !json.ok) {
+      return {
+        ok: false,
+        message:
+          lang === 'ur'
+            ? 'سرور آن لائن نہیں ملا یا غلط جواب آیا۔'
+            : lang === 'ar'
+              ? 'الخادم لم يُرجع حالة جاهزة.'
+              : 'Server did not return a healthy status.',
+      };
+    }
+    if (!json.hasGeminiKey) {
+      return {
+        ok: false,
+        message:
+          lang === 'ur'
+            ? 'سرور مل گیا ہے، لیکن اس سرور پر GEMINI_API_KEY سیٹ نہیں ہے۔'
+            : lang === 'ar'
+              ? 'تم الاتصال بالخادم، لكن GEMINI_API_KEY غير مضبوط على الخادم.'
+              : 'Connected to the server, but GEMINI_API_KEY is not set on the server.',
+      };
+    }
+    return {
+      ok: true,
+      normalizedUrl: valid,
+      message:
+        lang === 'ur'
+          ? 'ماشاءاللہ! AI سرور کامیابی سے منسلک ہو گیا۔'
+          : lang === 'ar'
+            ? 'تم الاتصال بخادم الذكاء الاصطناعي بنجاح!'
+            : 'Connected to Islamic World AI server successfully!',
+    };
+  } catch {
+    clearTimeout(timer);
+    return {
+      ok: false,
+      message:
+        lang === 'ur'
+          ? 'اس لنک سے رابطہ نہیں ہو سکا۔ انٹرنیٹ اور لنک دوبارہ چیک کریں۔'
+          : lang === 'ar'
+            ? 'تعذر الاتصال بهذا الرابط. تحقق من الإنترنت والرابط.'
+            : 'Could not reach this server URL. Check your internet connection and URL.',
+    };
+  }
 }
 
 function getFriendlyError(

@@ -16,7 +16,12 @@ import {
   X,
 } from 'lucide-react';
 import type { AIMode, ChatMessage, ChatThread, Language, Madhab } from '../../types/app';
-import { postApiJson } from '../../lib/apiBase';
+import {
+  getApiBaseUrl,
+  postApiJson,
+  saveApiBaseUrl,
+  testApiHealth,
+} from '../../lib/apiBase';
 import {
   getNativeVoiceBridge,
   getVoiceWindow,
@@ -232,6 +237,9 @@ export const IslamicAIChat: React.FC<Props> = ({
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [serverUrlInput, setServerUrlInput] = useState<string>(() => getApiBaseUrl());
+  const [testingServer, setTestingServer] = useState(false);
+  const [serverTestMsg, setServerTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -992,20 +1000,85 @@ export const IslamicAIChat: React.FC<Props> = ({
           {errorMsg && (
             <div
               dir={chatLang === 'en' ? 'ltr' : 'rtl'}
-              className={`rounded-xl px-4 py-3 bg-rose-500/10 border border-rose-500/25 text-xs md:text-sm text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2.5 ${
+              className={`rounded-xl px-4 py-3 bg-rose-500/10 border border-rose-500/25 text-xs md:text-sm text-rose-800 dark:text-rose-200 space-y-3 ${
                 chatLang === 'ur' ? 'font-urdu leading-loose' : ''
               }`}
             >
-              <span className="flex-1 min-w-[200px]">{errorMsg}</span>
-              {lastFailedRequest && !loading && (
-                <button
-                  type="button"
-                  onClick={() => void sendMessage(lastFailedRequest.text, lastFailedRequest.mode)}
-                  className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer shrink-0"
-                >
-                  {chatLang === 'ur' ? 'دوبارہ کوشش کریں' : chatLang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <span className="flex-1 min-w-[200px]">{errorMsg}</span>
+                {lastFailedRequest && !loading && (
+                  <button
+                    type="button"
+                    onClick={() => void sendMessage(lastFailedRequest.text, lastFailedRequest.mode)}
+                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer shrink-0"
+                  >
+                    {chatLang === 'ur' ? 'دوبارہ کوشش کریں' : chatLang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
+                  </button>
+                )}
+              </div>
+
+              {(errorMsg.includes('VITE_API_BASE_URL') || errorMsg.includes('JSON')) && (
+                <div className="pt-2.5 border-t border-rose-500/20 space-y-2">
+                  <p className="text-[11px] opacity-90">
+                    {chatLang === 'ur'
+                      ? 'اپنا پبلش شدہ پبلک HTTPS سرور لنک یہاں درج کر کے ٹیسٹ کریں (API کلید نہیں صرف سرور URL):'
+                      : chatLang === 'ar'
+                        ? 'أدخل رابط خادمك المنشور (https://) واختبره هنا:'
+                        : 'Paste your published public HTTPS backend URL below to test & connect immediately:'}
+                  </p>
+                  <div className="flex flex-wrap gap-2" dir="ltr">
+                    <input
+                      type="url"
+                      value={serverUrlInput}
+                      onChange={(e) => setServerUrlInput(e.target.value)}
+                      placeholder="https://your-service.run.app"
+                      className="flex-1 min-w-[200px] rounded-lg bg-white dark:bg-[#0F2420] border border-emerald-900/20 dark:border-[#C89B3C]/25 px-3 py-2 text-xs text-[#0F241D] dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600/40"
+                    />
+                    <button
+                      type="button"
+                      disabled={testingServer || !serverUrlInput.trim()}
+                      onClick={async () => {
+                        setTestingServer(true);
+                        setServerTestMsg(null);
+                        const result = await testApiHealth(serverUrlInput, chatLang);
+                        if (result.ok && result.normalizedUrl) {
+                          saveApiBaseUrl(result.normalizedUrl);
+                          setServerUrlInput(result.normalizedUrl);
+                          setErrorMsg(null);
+                        }
+                        setServerTestMsg({ ok: result.ok, text: result.message });
+                        setTestingServer(false);
+                      }}
+                      className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      {testingServer
+                        ? chatLang === 'ur'
+                          ? 'چیک ہو رہا ہے...'
+                          : chatLang === 'ar'
+                            ? 'جاري الفحص...'
+                            : 'Testing...'
+                        : chatLang === 'ur'
+                          ? 'ٹیسٹ اور محفوظ کریں'
+                          : chatLang === 'ar'
+                            ? 'اختبار وحفظ'
+                            : 'Test & Save'}
+                    </button>
+                  </div>
+                </div>
               )}
+            </div>
+          )}
+
+          {serverTestMsg && (
+            <div
+              dir={chatLang === 'en' ? 'ltr' : 'rtl'}
+              className={`rounded-xl px-4 py-2.5 text-xs border ${
+                serverTestMsg.ok
+                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-900 dark:text-emerald-200'
+                  : 'bg-amber-500/10 border-amber-500/25 text-amber-900 dark:text-amber-200'
+              } ${chatLang === 'ur' ? 'font-urdu leading-loose' : ''}`}
+            >
+              {serverTestMsg.text}
             </div>
           )}
 
