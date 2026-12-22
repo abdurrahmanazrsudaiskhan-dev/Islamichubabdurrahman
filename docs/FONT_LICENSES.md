@@ -6,8 +6,6 @@ Islamic World AI uses **only legally licensed open-source fonts** loaded via Goo
 - **Noto Naskh Arabic** — Google Fonts / SIL OFL 1.1
 - **Amiri** — Khaled Hosny / SIL OFL 1.1
 - **Scheherazade New** — SIL International / SIL OFL 1.1
-- **Poppins** — Indian Type Foundry / SIL OFL 1.1
 - **Plus Jakarta Sans** — Tokotype / SIL OFL 1.1
-- **JetBrains Mono** — JetBrains / SIL OFL 1.1
 
-Proprietary or restricted fonts (such as Microsoft's *Arabic Typesetting* or unverified third-party packages of *Mehr Nastaliq*) are intentionally excluded to remain 100% compliant with open-source distribution licenses.
+The app now bundles these fonts locally through Fontsource; it does not depend on Google Fonts at runtime. Jameel Noori Nastaleeq and other proprietary/device fonts are not bundled because a properly licensed redistributable copy is not included.

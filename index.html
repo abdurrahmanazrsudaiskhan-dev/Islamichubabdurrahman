@@ -24,26 +24,6 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <script>
-      window.__iwDeferredPrompt = null;
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        window.__iwDeferredPrompt = e;
-        window.dispatchEvent(new CustomEvent('iw-install-ready'));
-      });
-      window.addEventListener('appinstalled', function () {
-        window.__iwDeferredPrompt = null;
-        window.dispatchEvent(new CustomEvent('iw-app-installed'));
-      });
-    </script>
-
-    <!-- Legally licensed SIL OFL Google Fonts (Urdu, Arabic, Persian, English) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;600;700&family=Gulzar&family=Harmattan:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Katibeh&family=Lalezar&family=Lateef:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Mirza:wght@400;600;700&family=Montserrat:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Rakkas&family=Reem+Kufi:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&family=Tajawal:wght@400;500;700&family=Vazirmatn:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body class="bg-[#F4F7F5] text-[#0F241D] dark:bg-[#061210] dark:text-[#EAF3EF] antialiased selection:bg-emerald-600/20 selection:text-emerald-800 dark:selection:text-emerald-200">
     <div id="root"></div>

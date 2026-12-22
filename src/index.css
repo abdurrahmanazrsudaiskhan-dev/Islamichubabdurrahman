@@ -13,7 +13,7 @@
     --brand-gold: #c89b3c;
     --brand-blue: #0b2538;
     --font-en: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-    --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+    --font-urdu: "Noto Nastaliq Urdu", "Noto Nastaliq", "Noto Naskh Arabic", serif;
     --font-arabic: "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif;
   }
 
@@ -77,6 +77,15 @@
 
 .font-urdu {
   font-family: var(--font-urdu);
+  line-height: 2.15;
+}
+
+html[data-lang="ur"] p,
+html[data-lang="ur"] li,
+.font-urdu {
+  letter-spacing: 0;
+  word-spacing: 0.08em;
+  text-align: right;
   line-height: 2.15;
 }
 

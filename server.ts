@@ -170,8 +170,9 @@ async function startServer() {
       const allowed =
         origin.startsWith('capacitor://') ||
         origin.startsWith('ionic://') ||
-        origin === 'https://app.islamicworld.ai' ||
+        origin.startsWith('https://localhost') ||
         origin === 'http://localhost' ||
+        origin === 'https://app.islamicworld.ai' ||
         origin === 'http://localhost:3000' ||
         origin.endsWith('.run.app');
       if (allowed) {
@@ -253,17 +254,16 @@ async function startServer() {
           ? `Previous conversation context:\n${conversationLines.join('\n\n')}\n\nCurrent question:\n${parsed.message}`
           : parsed.message;
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: combinedInput,
-        system_instruction: systemInstruction,
-        generation_config: {
-          thinking_level: 'medium',
+      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+      const response = await ai.models.generateContent({
+        model,
+        contents: combinedInput,
+        config: {
+          systemInstruction,
         },
-        store: false,
       });
 
-      const reply = interaction.output_text?.trim();
+      const reply = response.text?.trim();
       if (!reply) {
         res.status(502).json({ error: 'The AI returned an empty response. Please try again.' });
         return;
@@ -271,7 +271,7 @@ async function startServer() {
 
       res.json({
         reply,
-        model: 'gemini-helium',
+        model,
         mode: parsed.mode,
         language: parsed.language,
       });
@@ -325,18 +325,17 @@ async function startServer() {
       c === 'ar' ? 'Arabic' : c === 'ur' ? 'Urdu' : c === 'en' ? 'English' : 'English';
 
     try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: `Translate the following text accurately from ${langName(fromLang)} to ${langName(toLang)}. Preserve Islamic terms, Quranic honorifics, and scholarly tone. Provide only the translation and, if helpful, a concise 1-2 line note on key Islamic terms.\n\nText:\n${text}`,
-        system_instruction:
-          'You are an accurate multilingual Islamic translator (Arabic, Urdu, English). Never alter Quranic or Hadith meaning. Mark translations of Quranic verses clearly as approximate meanings.',
-        generation_config: {
-          thinking_level: 'low',
+      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+      const response = await ai.models.generateContent({
+        model,
+        contents: `Translate the following text accurately from ${langName(fromLang)} to ${langName(toLang)}. Preserve Islamic terms, Quranic honorifics, and scholarly tone. Provide only the translation and, if helpful, a concise 1-2 line note on key Islamic terms.\n\nText:\n${text}`,
+        config: {
+          systemInstruction:
+            'You are an accurate multilingual Islamic translator (Arabic, Urdu, English). Never alter Quranic or Hadith meaning. Mark translations of Quranic verses clearly as approximate meanings.',
         },
-        store: false,
       });
 
-      const translation = interaction.output_text?.trim();
+      const translation = response.text?.trim();
       if (!translation) {
         res.status(502).json({ error: 'Empty translation returned.' });
         return;

@@ -13,7 +13,6 @@ import { TRANSLATIONS } from '../../i18n/translations';
 import {
   BrandEmblem,
   LedIconBadge,
-  PWAInstallButton,
   SectionHeader,
 } from '../common/UIPrimitives';
 
@@ -95,7 +94,6 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
       <SectionHeader
         title={t.settings.title}
         subtitle={t.settings.subtitle}
-        action={<PWAInstallButton label={t.common.installApp} language={prefs.language} />}
       />
 
       {/* General Settings */}
@@ -320,23 +318,19 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
           <div className="space-y-1">
             <h3 className="text-base font-bold text-[#0F241D] dark:text-white">
               {prefs.language === 'ur'
-                ? 'اینڈرائیڈ ایپ (Chrome Install اور APK)'
+                ? 'اینڈرائیڈ ایپ'
                 : prefs.language === 'ar'
-                  ? 'تطبيق أندرويد (التثبيت المباشر و APK)'
-                  : 'Android App (Instant Install & APK Build)'}
+                  ? 'تطبيق أندرويد'
+                  : 'Android App'}
             </h3>
             <p className="text-sm text-[#395047] dark:text-[#B9CEC5] leading-relaxed">
               {prefs.language === 'ur'
-                ? '1) فوری اینڈرائیڈ ایپ: Chrome میں لنک کھول کر "Install app" دبائیں — یہ فل اسکرین اور آف لائن چلتی ہے۔ 2) حقیقی .apk فائل: Capacitor Android اور GitHub Actions (.github/workflows/android-apk.yml) تیار ہے تاکہ GitHub سے APK ڈاؤن لوڈ ہو سکے۔'
+                ? 'یہ اصل Capacitor Android ایپ ہے اور Google Play سے انسٹال/اپ ڈیٹ ہوتی ہے۔ ایپ کے اندر انسٹال پرومپٹس یا بُنیاد براؤزر ایکشن نہیں دکھائے جاتے۔'
                 : prefs.language === 'ar'
-                  ? '1) التثبيت الفوري: افتح الرابط في Chrome واضغط Install app للعمل بملء الشاشة ودون إنترنت. 2) ملف APK: إعداد Capacitor وGitHub Actions جاهزان لبناء ملف APK.'
-                  : '1) Instant Android App: Open this link in Chrome and tap Install app for fullscreen offline access. 2) Native .apk Build: Ready-to-run Capacitor config and GitHub Actions workflow (.github/workflows/android-apk.yml).'}
+                  ? 'هذا تطبيق Capacitor Android أصلي ويتم تثبيته وتحديثه عبر Google Play. لا تعرض الإرشادات أو نوافذ التثبيت داخل التطبيق.'
+                  : 'This is a native Capacitor Android app installed and updated through Google Play. In-app install prompts and browser install actions are disabled.'}
             </p>
           </div>
-          <PWAInstallButton
-            label={prefs.language === 'ur' ? 'ابھی انسٹال کریں' : prefs.language === 'ar' ? 'تثبيت الآن' : 'Install on Android'}
-            language={prefs.language}
-          />
         </div>
       </section>
 
@@ -349,10 +343,9 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
               ? 'الخدمات المجانية والخطوط المرخّصة'
               : 'Free-Tier Services & Licensed Fonts'}
         </h3>
-        <p>• <strong>Urdu Web Fonts (SIL OFL):</strong> Noto Nastaliq Urdu, Gulzar, Katibeh, Mirza, Harmattan, Vazirmatn, Lateef, Aref Ruqaa, Noto Naskh Arabic, Amiri, Scheherazade New.</p>
-        <p>• <strong>Device Nastaliq Support (*):</strong> Jameel Noori Nastaleeq, Mehr Nastaliq, Nafees Nastaleeq, AlQalam Taj Nastaleeq, Johar Nastaliq &amp; Farsi Nastaliq load automatically if installed on your device, with licensed open-source fallback to Noto Nastaliq Urdu / Gulzar.</p>
-        <p>• <strong>Arabic &amp; Quran Fonts (SIL OFL):</strong> Amiri, Scheherazade New, Noto Naskh Arabic, Aref Ruqaa, Katibeh, Cairo, Tajawal, Reem Kufi, Harmattan, Mirza, Lateef.</p>
-        <p>• <strong>English Fonts (SIL OFL):</strong> Plus Jakarta Sans, Poppins, Inter, Outfit, Montserrat, Playfair Display, Lora.</p>
+        <p>• <strong>Urdu Font (SIL OFL):</strong> Noto Nastaliq Urdu, bundled locally for offline use.</p>
+        <p>• <strong>Arabic &amp; Quran Fonts (SIL OFL):</strong> Amiri and Scheherazade New, bundled locally for offline use.</p>
+        <p>• <strong>English Font (SIL OFL):</strong> Plus Jakarta Sans, bundled locally for offline use.</p>
         <p>• <strong>APIs:</strong> Aladhan (prayer times), AlQuran Cloud (Quran & audio), Overpass OSM (mosques), server-side AI endpoint.</p>
         <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
           <a

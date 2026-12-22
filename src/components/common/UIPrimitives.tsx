@@ -76,7 +76,7 @@ export const SplashScreen: React.FC<{
   language?: 'en' | 'ur' | 'ar';
 }> = ({ onDone, language = 'ur' }) => {
   const { isInstallable, isInstalled, isIOS, isInIframe, install } = usePWAInstall();
-  const [phase, setPhase] = useState<'install' | 'salam'>(() => (isInstalled ? 'salam' : 'install'));
+  const [phase, setPhase] = useState<'install' | 'salam'>('salam');
   const [showManualSteps, setShowManualSteps] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -323,6 +323,9 @@ export const PWAInstallButton: React.FC<{
   compact?: boolean;
   language?: 'en' | 'ur' | 'ar';
 }> = ({ label = 'Install App', compact = false, language = 'en' }) => {
+  // Install prompts are intentionally disabled. Native Android builds remain
+  // installable only through Google Play; the web app has no in-app prompt.
+  return null;
   const { isInstallable, isInstalled, isIOS, isInIframe, swReady, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
   const [copied, setCopied] = useState(false);

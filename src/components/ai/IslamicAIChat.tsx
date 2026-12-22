@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AIMode, ChatMessage, ChatThread, Language, Madhab } from '../../types/app';
-import { apiUrl } from '../../lib/apiBase';
+import { apiUrl, fetchJson } from '../../lib/apiBase';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { readStorage, writeStorage } from '../../lib/storage';
 
@@ -433,7 +433,7 @@ export const IslamicAIChat: React.FC<Props> = ({
 
     setLoading(true);
     try {
-      const res = await fetch(apiUrl('/api/ai/chat'), {
+      const result = await fetchJson(apiUrl('/api/ai/chat'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -444,15 +444,16 @@ export const IslamicAIChat: React.FC<Props> = ({
           madhab,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Could not reach the AI assistant.');
+      if (!result.ok || !result.data) {
+        throw new Error(result.message);
       }
 
       const aiMsg: ChatMessage = {
         id: makeId(),
         role: 'assistant',
-        content: data.reply,
+        content: typeof result.data.reply === 'string'
+          ? result.data.reply
+          : 'The AI server returned an invalid response.',
         timestamp: new Date().toISOString(),
         language: chatLang,
         mode: chosenMode,

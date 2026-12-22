@@ -2,6 +2,15 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import '@fontsource/noto-nastaliq-urdu/400.css';
+import '@fontsource/noto-nastaliq-urdu/700.css';
+import '@fontsource/amiri/400.css';
+import '@fontsource/amiri/700.css';
+import '@fontsource/scheherazade-new/400.css';
+import '@fontsource/scheherazade-new/700.css';
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -64,7 +73,11 @@ class AppErrorBoundary extends React.Component<
 }
 
 // Register Service Worker for true offline support & Chrome PWA installability
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+const isNativeApp =
+  typeof window !== 'undefined' &&
+  Boolean((window as unknown as { Capacitor?: unknown }).Capacitor);
+
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && !isNativeApp) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
