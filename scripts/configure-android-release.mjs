@@ -125,6 +125,7 @@ const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
 
     <!-- Optional microphone solely for user-initiated Voice Input in Islamic AI chat -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Optional notifications for prayer reminders (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -145,6 +146,19 @@ const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+
+    <!-- Required on Android 11+ (API 30–36) so Speech Recognition and TextToSpeech services are visible -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -185,6 +199,220 @@ const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
 `;
 writeFile(path.join(MAIN_DIR, 'AndroidManifest.xml'), manifestXml);
 console.log('Wrote minimal-permission AndroidManifest.xml');
+
+// 4b) Write MainActivity.java with native Android Speech-to-Text (runtime RECORD_AUDIO + RecognizerIntent)
+//     and offline native TextToSpeech bridge (works reliably inside Capacitor WebView).
+const appIdPath = APP_ID.replace(/\./g, '/');
+const mainActivityJava = `package ${APP_ID};
+
+import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.BridgeActivity;
+import java.util.ArrayList;
+import java.util.Locale;
+import org.json.JSONObject;
+
+public class MainActivity extends BridgeActivity implements TextToSpeech.OnInitListener {
+    private TextToSpeech textToSpeech;
+    private boolean ttsReady = false;
+    private String pendingVoiceLang = "ur-PK";
+
+    private ActivityResultLauncher<String> micPermissionLauncher;
+    private ActivityResultLauncher<Intent> speechLauncher;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        micPermissionLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (Boolean.TRUE.equals(granted)) {
+                    launchSpeechRecognizer(pendingVoiceLang);
+                } else {
+                    dispatchJs("window.__islamicVoiceError && window.__islamicVoiceError('not-allowed')");
+                }
+            }
+        );
+
+        speechLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    ArrayList<String> matches = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty() && matches.get(0) != null && !matches.get(0).trim().isEmpty()) {
+                        String quoted = JSONObject.quote(matches.get(0).trim());
+                        dispatchJs("window.__islamicVoiceResult && window.__islamicVoiceResult(" + quoted + ")");
+                        return;
+                    }
+                }
+                dispatchJs("window.__islamicVoiceError && window.__islamicVoiceError('no-speech')");
+            }
+        );
+
+        super.onCreate(savedInstanceState);
+
+        try {
+            textToSpeech = new TextToSpeech(this, this);
+        } catch (Exception ignored) {
+            ttsReady = false;
+        }
+
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().addJavascriptInterface(new IslamicNativeBridge(), "IslamicNativeBridge");
+        }
+    }
+
+    @Override
+    public void onInit(int status) {
+        if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
+            ttsReady = true;
+            textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override
+                public void onStart(String utteranceId) {}
+
+                @Override
+                public void onDone(String utteranceId) {
+                    dispatchJs("window.__islamicTtsEnded && window.__islamicTtsEnded()");
+                }
+
+                @Override
+                public void onError(String utteranceId) {
+                    dispatchJs("window.__islamicTtsEnded && window.__islamicTtsEnded()");
+                }
+            });
+        }
+    }
+
+    private void dispatchJs(String script) {
+        runOnUiThread(() -> {
+            if (this.bridge != null) {
+                WebView webView = this.bridge.getWebView();
+                if (webView != null) {
+                    webView.evaluateJavascript(script, null);
+                }
+            }
+        });
+    }
+
+    private void launchSpeechRecognizer(String langTag) {
+        String safeLang = (langTag != null && !langTag.trim().isEmpty()) ? langTag.trim() : "ur-PK";
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, safeLang);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, safeLang);
+        intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+
+        if (safeLang.startsWith("ur")) {
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "اپنا سوال بولیں...");
+        } else if (safeLang.startsWith("ar")) {
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "تحدث بسؤالك الآن...");
+        } else {
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your Islamic question...");
+        }
+
+        try {
+            speechLauncher.launch(intent);
+        } catch (ActivityNotFoundException e) {
+            dispatchJs("window.__islamicVoiceError && window.__islamicVoiceError('unavailable')");
+        } catch (Exception e) {
+            dispatchJs("window.__islamicVoiceError && window.__islamicVoiceError('error')");
+        }
+    }
+
+    private Locale resolveLocale(String langTag) {
+        if (langTag == null) return Locale.US;
+        String lower = langTag.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("ur")) return Locale.forLanguageTag("ur-PK");
+        if (lower.startsWith("ar")) return Locale.forLanguageTag("ar-SA");
+        return Locale.US;
+    }
+
+    @Override
+    public void onDestroy() {
+        if (textToSpeech != null) {
+            textToSpeech.stop();
+            textToSpeech.shutdown();
+            textToSpeech = null;
+        }
+        super.onDestroy();
+    }
+
+    public class IslamicNativeBridge {
+        @JavascriptInterface
+        public boolean isAvailable() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void startVoiceInput(String langTag) {
+            pendingVoiceLang = (langTag != null && !langTag.trim().isEmpty()) ? langTag.trim() : "ur-PK";
+            runOnUiThread(() -> {
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED) {
+                    launchSpeechRecognizer(pendingVoiceLang);
+                } else {
+                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean speak(String text, String langTag) {
+            if (!ttsReady || textToSpeech == null || text == null || text.trim().isEmpty()) {
+                return false;
+            }
+            String trimmed = text.trim();
+            if (trimmed.length() > 3800) {
+                trimmed = trimmed.substring(0, 3800);
+            }
+            final String finalText = trimmed;
+            final Locale preferred = resolveLocale(langTag);
+            runOnUiThread(() -> {
+                try {
+                    int langResult = textToSpeech.setLanguage(preferred);
+                    if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        if ("ur".equals(preferred.getLanguage())) {
+                            int fallbackHi = textToSpeech.setLanguage(Locale.forLanguageTag("hi-IN"));
+                            if (fallbackHi == TextToSpeech.LANG_MISSING_DATA || fallbackHi == TextToSpeech.LANG_NOT_SUPPORTED) {
+                                textToSpeech.setLanguage(Locale.forLanguageTag("ar-SA"));
+                            }
+                        } else {
+                            textToSpeech.setLanguage(Locale.US);
+                        }
+                    }
+                    textToSpeech.setSpeechRate(0.95f);
+                    textToSpeech.speak(finalText, TextToSpeech.QUEUE_FLUSH, null, "islamic_ai_tts");
+                } catch (Exception e) {
+                    dispatchJs("window.__islamicTtsEnded && window.__islamicTtsEnded()");
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public void stopSpeak() {
+            runOnUiThread(() -> {
+                if (textToSpeech != null) {
+                    textToSpeech.stop();
+                }
+            });
+        }
+    }
+}
+`;
+writeFile(path.join(MAIN_DIR, 'java', appIdPath, 'MainActivity.java'), mainActivityJava);
+console.log(`Wrote native voice & TTS MainActivity.java for ${APP_ID}`);
 
 // 5) Write branding resources: colors.xml, ic_launcher_background.xml (single source of truth), strings.xml, styles.xml
 // Note: Capacitor 8 template ships res/values/ic_launcher_background.xml — updating it directly (instead of

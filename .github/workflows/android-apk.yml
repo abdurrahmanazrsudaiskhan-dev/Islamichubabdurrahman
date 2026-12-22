@@ -61,14 +61,27 @@ jobs:
 
       - name: Build production web bundle
         env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
+          RAW_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
         run: |
-          if [ -z "$VITE_API_BASE_URL" ]; then
-            echo "::warning::Repository variable VITE_API_BASE_URL is not set. Islamic AI Chat inside the standalone Android APK requires your live HTTPS backend URL (Settings -> Secrets and variables -> Actions -> Variables -> VITE_API_BASE_URL)."
+          CLEAN_URL="${RAW_API_BASE_URL%/}"
+          if [ -z "$CLEAN_URL" ]; then
+            echo "::warning::Repository variable VITE_API_BASE_URL is not set. Islamic AI Chat inside the standalone Android APK requires your live HTTPS Google Cloud Run backend URL (Settings -> Secrets and variables -> Actions -> Variables -> VITE_API_BASE_URL)."
           else
-            echo "Building Android web bundle with API base URL configured."
+            if [[ "$CLEAN_URL" != https://* ]]; then
+              echo "::error::VITE_API_BASE_URL must start with https:// (Android blocks cleartext HTTP traffic)."
+              exit 1
+            fi
+            echo "Building Android web bundle with HTTPS API base URL configured: $CLEAN_URL"
+            if HEALTH_JSON=$(curl -fsS --max-time 10 "$CLEAN_URL/api/health" 2>/dev/null); then
+              echo "Backend health check response: $HEALTH_JSON"
+              if ! echo "$HEALTH_JSON" | grep -q '"hasGeminiKey":true'; then
+                echo "::warning::Backend responded, but hasGeminiKey is not true. Set GEMINI_API_KEY on your Cloud Run service."
+              fi
+            else
+              echo "::warning::Could not reach $CLEAN_URL/api/health right now (service may be cold-starting or not yet deployed)."
+            fi
           fi
-          npm run build
+          VITE_API_BASE_URL="$CLEAN_URL" npm run build
 
       - name: Generate Capacitor 8 Android project (native API 36 / AGP 8.13 / Gradle 8.14)
         run: |

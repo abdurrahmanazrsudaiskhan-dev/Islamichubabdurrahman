@@ -17,6 +17,13 @@ import {
 } from 'lucide-react';
 import type { AIMode, ChatMessage, ChatThread, Language, Madhab } from '../../types/app';
 import { postApiJson } from '../../lib/apiBase';
+import {
+  getNativeVoiceBridge,
+  getVoiceWindow,
+  langToBcp47,
+  speakTextCrossPlatform,
+  stopSpeakingCrossPlatform,
+} from '../../lib/nativeVoice';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { readStorage, writeStorage } from '../../lib/storage';
 
@@ -223,9 +230,13 @@ export const IslamicAIChat: React.FC<Props> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -266,8 +277,18 @@ export const IslamicAIChat: React.FC<Props> = ({
   useEffect(() => {
     return () => {
       recognitionRef.current?.stop();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      }
+      stopSpeakingCrossPlatform();
+      const vw = getVoiceWindow();
+      if (vw) {
+        delete vw.__islamicVoiceResult;
+        delete vw.__islamicVoiceError;
+        delete vw.__islamicTtsEnded;
       }
     };
   }, []);
@@ -317,72 +338,236 @@ export const IslamicAIChat: React.FC<Props> = ({
     await handleCopy(msg);
   };
 
+  const getVoiceText = (
+    kind: 'not-allowed' | 'no-speech' | 'unavailable' | 'tts-unavailable' | 'mic-error' | 'transcribe-failed',
+    lang: Language,
+  ) => {
+    const map: Record<typeof kind, Record<Language, string>> = {
+      'not-allowed': {
+        ur: 'مائکروفون کی اجازت نہیں ملی۔ براہِ کرم فون سیٹنگز → ایپس → Islamic World AI → Permissions میں Microphone کی اجازت دیں۔',
+        ar: 'تم رفض إذن الميكروفون. يرجى تفعيل إذن الميكروفون للتطبيق من إعدادات الهاتف.',
+        en: 'Microphone permission was denied. Please allow Microphone permission in App Settings.',
+      },
+      'no-speech': {
+        ur: 'آواز واضح سنائی نہیں دی۔ براہِ کرم دوبارہ بولیں۔',
+        ar: 'لم يُسمع صوت واضح. يرجى المحاولة والتحدث مرة أخرى.',
+        en: 'Could not capture clear speech. Please try speaking again.',
+      },
+      unavailable: {
+        ur: 'اس ڈیوائس پر وائس سروس دستیاب نہیں ملی۔ براہِ کرم Google ایپ یا Speech Services چیک کریں۔',
+        ar: 'خدمة التعرف على الصوت غير متوفرة على هذا الجهاز. يرجى التحقق من خدمات الصوت من Google.',
+        en: 'Voice recognition service is unavailable on this device. Please ensure Google Speech Services is installed.',
+      },
+      'tts-unavailable': {
+        ur: 'اس ڈیوائس پر آواز (Text-to-Speech) دستیاب نہیں ہے۔',
+        ar: 'ميزة قراءة النص صوتياً غير متوفرة على هذا الجهاز.',
+        en: 'Text-to-speech is not available on this device.',
+      },
+      'mic-error': {
+        ur: 'مائکروفون کھولنے میں مسئلہ آیا۔ براہِ کرم دوبارہ کوشش کریں۔',
+        ar: 'تعذر تشغيل الميكروفون. يرجى المحاولة مرة أخرى.',
+        en: 'Could not open the microphone. Please try again.',
+      },
+      'transcribe-failed': {
+        ur: 'آواز کو تحریر میں تبدیل نہیں کیا جا سکا۔ انٹرنیٹ اور سرور لنک چیک کریں۔',
+        ar: 'تعذر تحويل الصوت إلى نص. يرجى التحقق من الإنترنت وخادم الذكاء الاصطناعي.',
+        en: 'Could not transcribe audio. Please verify your internet connection and backend server.',
+      },
+    };
+    return map[kind][lang];
+  };
+
   const handleSpeak = (msg: ChatMessage) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setVoiceNotice('Text-to-speech is not supported in this browser.');
-      return;
-    }
-    window.speechSynthesis.cancel();
+    stopSpeakingCrossPlatform();
     if (speakingId === msg.id) {
       setSpeakingId(null);
       return;
     }
-    const cleanText = msg.content.replace(/[#*_>`]/g, ' ').replace(/\s+/g, ' ').trim();
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    const targetCode = msg.language === 'ur' ? 'ur' : msg.language === 'ar' ? 'ar' : 'en';
-    utterance.lang = msg.language === 'ur' ? 'ur-PK' : msg.language === 'ar' ? 'ar-SA' : 'en-US';
-    utterance.rate = 0.95;
-
-    const voices = window.speechSynthesis.getVoices();
-    const matched =
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetCode)) ||
-      (targetCode === 'ur' ? voices.find((v) => v.lang.toLowerCase().startsWith('ar') || v.lang.toLowerCase().startsWith('hi')) : undefined);
-    if (matched) utterance.voice = matched;
-
-    utterance.onend = () => setSpeakingId(null);
-    utterance.onerror = () => setSpeakingId(null);
+    setVoiceNotice(null);
+    const result = speakTextCrossPlatform(msg.content, msg.language, () => setSpeakingId(null));
+    if (!result.started) {
+      setVoiceNotice(getVoiceText('tts-unavailable', chatLang));
+      setSpeakingId(null);
+      return;
+    }
     setSpeakingId(msg.id);
-    window.speechSynthesis.speak(utterance);
+  };
+
+  const startMediaRecorderFallback = async () => {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function' ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      setVoiceNotice(getVoiceText('unavailable', chatLang));
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      audioChunksRef.current = [];
+
+      const mimeCandidate = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/mp4')
+          ? 'audio/mp4'
+          : '';
+      const recorder = mimeCandidate ? new MediaRecorder(stream, { mimeType: mimeCandidate }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+        setListening(false);
+
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        audioChunksRef.current = [];
+        if (blob.size < 200) {
+          setVoiceNotice(getVoiceText('no-speech', chatLang));
+          return;
+        }
+
+        setTranscribing(true);
+        try {
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const str = typeof reader.result === 'string' ? reader.result : '';
+              const comma = str.indexOf(',');
+              resolve(comma >= 0 ? str.slice(comma + 1) : str);
+            };
+            reader.onerror = () => reject(new Error('read-error'));
+            reader.readAsDataURL(blob);
+          });
+
+          const data = await postApiJson<{ text: string }>(
+            '/api/ai/transcribe',
+            {
+              audioBase64: base64,
+              mimeType: (blob.type || 'audio/webm').split(';')[0],
+              language: chatLang,
+            },
+            chatLang,
+            45000,
+          );
+          if (data.text) {
+            setInput((prev) => (prev ? `${prev} ${data.text}` : data.text));
+          } else {
+            setVoiceNotice(getVoiceText('no-speech', chatLang));
+          }
+        } catch (err) {
+          setVoiceNotice(
+            err instanceof Error && err.message
+              ? err.message
+              : getVoiceText('transcribe-failed', chatLang),
+          );
+        } finally {
+          setTranscribing(false);
+        }
+      };
+
+      recorder.start();
+      setListening(true);
+    } catch (err) {
+      const name = err instanceof Error ? err.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        setVoiceNotice(getVoiceText('not-allowed', chatLang));
+      } else {
+        setVoiceNotice(getVoiceText('mic-error', chatLang));
+      }
+      setListening(false);
+    }
   };
 
   const toggleVoiceInput = () => {
     setVoiceNotice(null);
+    if (transcribing) return;
+
     if (listening) {
       recognitionRef.current?.stop();
-      setListening(false);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      } else {
+        setListening(false);
+      }
       return;
     }
 
+    // 1) Native Android APK bridge (runtime RECORD_AUDIO + Android RecognizerIntent)
+    const nativeBridge = getNativeVoiceBridge();
+    const voiceWin = getVoiceWindow();
+    if (nativeBridge && typeof nativeBridge.startVoiceInput === 'function' && voiceWin) {
+      voiceWin.__islamicVoiceResult = (transcript: string) => {
+        setListening(false);
+        if (transcript && transcript.trim()) {
+          setInput((prev) => (prev ? `${prev} ${transcript.trim()}` : transcript.trim()));
+        }
+      };
+      voiceWin.__islamicVoiceError = (code: string) => {
+        setListening(false);
+        if (code === 'unavailable') {
+          void startMediaRecorderFallback();
+          return;
+        }
+        if (code === 'not-allowed') {
+          setVoiceNotice(getVoiceText('not-allowed', chatLang));
+        } else if (code === 'no-speech') {
+          setVoiceNotice(getVoiceText('no-speech', chatLang));
+        } else {
+          setVoiceNotice(getVoiceText('mic-error', chatLang));
+        }
+      };
+      setListening(true);
+      nativeBridge.startVoiceInput(langToBcp47(chatLang));
+      return;
+    }
+
+    // 2) Web Speech API (Chrome / Edge / supported mobile browsers)
     const win = window as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionInstance;
       webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
     };
     const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!SR) {
-      setVoiceNotice('Voice recognition is not supported on this browser. Try Chrome or Edge.');
-      return;
+    if (SR) {
+      const rec = new SR();
+      rec.lang = langToBcp47(chatLang);
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.onresult = (e) => {
+        const transcript = e.results?.[0]?.[0]?.transcript || '';
+        if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      };
+      rec.onerror = (e) => {
+        setListening(false);
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          setVoiceNotice(getVoiceText('not-allowed', chatLang));
+        } else if (e.error === 'no-speech') {
+          setVoiceNotice(getVoiceText('no-speech', chatLang));
+        } else {
+          setVoiceNotice(getVoiceText('mic-error', chatLang));
+        }
+      };
+      rec.onend = () => setListening(false);
+      recognitionRef.current = rec;
+      try {
+        setListening(true);
+        rec.start();
+        return;
+      } catch {
+        setListening(false);
+      }
     }
 
-    const rec = new SR();
-    rec.lang = chatLang === 'ur' ? 'ur-PK' : chatLang === 'ar' ? 'ar-SA' : 'en-US';
-    rec.continuous = false;
-    rec.interimResults = false;
-    rec.onresult = (e) => {
-      const transcript = e.results?.[0]?.[0]?.transcript || '';
-      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-    };
-    rec.onerror = (e) => {
-      setVoiceNotice(
-        e.error === 'not-allowed'
-          ? 'Microphone access was denied. Enable microphone permission in your browser.'
-          : 'Could not capture voice clearly. Please try again.',
-      );
-      setListening(false);
-    };
-    rec.onend = () => setListening(false);
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
+    // 3) Fallback: record audio and transcribe via /api/ai/transcribe
+    void startMediaRecorderFallback();
   };
 
   const sendMessage = async (overrideText?: string, overrideMode?: AIMode) => {
@@ -825,8 +1010,37 @@ export const IslamicAIChat: React.FC<Props> = ({
           )}
 
           {voiceNotice && (
-            <div className="rounded-xl px-4 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-900 dark:text-amber-200">
+            <div
+              dir={chatLang === 'en' ? 'ltr' : 'rtl'}
+              className={`rounded-xl px-4 py-2.5 bg-amber-500/10 border border-amber-500/25 text-xs text-amber-900 dark:text-amber-200 ${
+                chatLang === 'ur' ? 'font-urdu leading-loose' : ''
+              }`}
+            >
               {voiceNotice}
+            </div>
+          )}
+
+          {(listening || transcribing) && (
+            <div
+              dir={chatLang === 'en' ? 'ltr' : 'rtl'}
+              className={`rounded-xl px-4 py-2.5 bg-emerald-500/10 border border-emerald-500/25 text-xs font-medium text-emerald-900 dark:text-emerald-200 flex items-center gap-2 ${
+                chatLang === 'ur' ? 'font-urdu' : ''
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+              <span>
+                {transcribing
+                  ? chatLang === 'ur'
+                    ? 'آواز کو تحریر میں بدلا جا رہا ہے...'
+                    : chatLang === 'ar'
+                      ? 'جارٍ تحويل الصوت إلى نص...'
+                      : 'Transcribing your voice...'
+                  : chatLang === 'ur'
+                    ? 'سن رہا ہے... بولیں (رکنے کے لیے دوبارہ مائک دبائیں)'
+                    : chatLang === 'ar'
+                      ? 'جارٍ الاستماع... تحدث الآن'
+                      : 'Listening... speak now (tap mic again to stop)'}
+              </span>
             </div>
           )}
 
@@ -844,12 +1058,13 @@ export const IslamicAIChat: React.FC<Props> = ({
           >
             <button
               type="button"
+              disabled={transcribing}
               onClick={toggleVoiceInput}
               title={listening ? t.ai.voiceStop : t.ai.voiceStart}
               aria-label={listening ? t.ai.voiceStop : t.ai.voiceStart}
-              className={`min-h-[52px] min-w-[52px] inline-flex items-center justify-center rounded-2xl transition-colors shrink-0 cursor-pointer ${
+              className={`min-h-[52px] min-w-[52px] inline-flex items-center justify-center rounded-2xl transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
                 listening
-                  ? 'bg-rose-600 text-white'
+                  ? 'bg-rose-600 text-white animate-pulse'
                   : 'bg-[#EBF1EE] dark:bg-[#132A26] text-[#284239] dark:text-[#B9D0C6] hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
               }`}
             >

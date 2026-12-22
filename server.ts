@@ -11,11 +11,76 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
 
-// Shared server-side Gemini client (never exposed to browser)
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
+const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-helium';
+
+// Lazy shared server-side Gemini client (never exposed to browser or Android APK).
+// Lazy init allows /api/health to report hasGeminiKey: false cleanly instead of crashing on startup.
+let cachedAiClient: GoogleGenAI | null = null;
+let cachedApiKey = '';
+function getAiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  if (!cachedAiClient || cachedApiKey !== apiKey) {
+    cachedAiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+    cachedApiKey = apiKey;
+  }
+  return cachedAiClient;
+}
+
+// Audio transcription requires v1beta (SDK 3.0+ defaults to v1).
+let cachedAudioAiClient: GoogleGenAI | null = null;
+let cachedAudioApiKey = '';
+function getAudioAiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  if (!cachedAudioAiClient || cachedAudioApiKey !== apiKey) {
+    cachedAudioAiClient = new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+    cachedAudioApiKey = apiKey;
+  }
+  return cachedAudioAiClient;
+}
+
+const ALLOWED_AUDIO_MIME_TYPES = new Set([
+  'audio/webm',
+  'audio/mp4',
+  'audio/m4a',
+  'audio/x-m4a',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/ogg',
+  'audio/aac',
+  'audio/3gpp',
+]);
+
+// Lightweight per-IP rate limiter (20 AI requests per minute) to protect server quota on public Cloud Run deployments.
+const AI_RATE_LIMIT_WINDOW_MS = 60_000;
+const AI_RATE_LIMIT_MAX = 20;
+const aiRateBuckets = new Map<string, { count: number; resetAt: number }>();
+function checkAiRateLimit(ip: string): boolean {
+  const now = Date.now();
+  if (aiRateBuckets.size > 5000) {
+    for (const [k, v] of aiRateBuckets) {
+      if (v.resetAt <= now) aiRateBuckets.delete(k);
+    }
+  }
+  const bucket = aiRateBuckets.get(ip);
+  if (!bucket || bucket.resetAt <= now) {
+    aiRateBuckets.set(ip, { count: 1, resetAt: now + AI_RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (bucket.count >= AI_RATE_LIMIT_MAX) return false;
+  bucket.count += 1;
+  return true;
+}
 
 const ISLAMIC_MODES: Record<string, string> = {
   general:
@@ -119,7 +184,16 @@ function validateChatPayload(body: unknown): {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  const defaultJsonParser = express.json({ limit: '1mb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/ai/transcribe') {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
 
   // Return JSON (never Express HTML) if a client sends malformed JSON
   app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -188,7 +262,7 @@ async function startServer() {
         origin === 'https://localhost' ||
         origin === 'http://localhost' ||
         origin === 'http://localhost:3000' ||
-        origin.endsWith('.run.app');
+        (origin.startsWith('https://') && origin.endsWith('.run.app'));
       if (allowed) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
@@ -234,7 +308,23 @@ async function startServer() {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, hasGeminiKey: Boolean(process.env.GEMINI_API_KEY) });
+    res.json({
+      ok: true,
+      service: 'islamic-world-ai-api',
+      model: GEMINI_MODEL,
+      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    });
+  });
+
+  app.use('/api/ai', (req, res, next) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkAiRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Too many requests. Please wait a minute and try again.',
+      });
+      return;
+    }
+    next();
   });
 
   // Main Islamic AI Chatbot endpoint using Gemini Interactions API
@@ -245,10 +335,11 @@ async function startServer() {
       return;
     }
 
-    if (!process.env.GEMINI_API_KEY) {
+    const ai = getAiClient();
+    if (!ai) {
       res.status(503).json({
         error:
-          'GEMINI_API_KEY is not configured on the server. Please add your Gemini API key in Settings > Secrets.',
+          'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in Cloud Run environment variables (or AI Studio Settings > Secrets).',
       });
       return;
     }
@@ -271,7 +362,7 @@ async function startServer() {
           : parsed.message;
 
       const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model: GEMINI_MODEL,
         input: combinedInput,
         system_instruction: systemInstruction,
         generation_config: {
@@ -288,7 +379,7 @@ async function startServer() {
 
       res.json({
         reply,
-        model: 'gemini-helium',
+        model: GEMINI_MODEL,
         mode: parsed.mode,
         language: parsed.language,
       });
@@ -331,9 +422,11 @@ async function startServer() {
       res.status(400).json({ error: 'Text must be between 1 and 4000 characters.' });
       return;
     }
-    if (!process.env.GEMINI_API_KEY) {
+    const ai = getAiClient();
+    if (!ai) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured on the server. Please add it in Settings > Secrets.',
+        error:
+          'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in Cloud Run environment variables (or AI Studio Settings > Secrets).',
       });
       return;
     }
@@ -343,7 +436,7 @@ async function startServer() {
 
     try {
       const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model: GEMINI_MODEL,
         input: `Translate the following text accurately from ${langName(fromLang)} to ${langName(toLang)}. Preserve Islamic terms, Quranic honorifics, and scholarly tone. Provide only the translation and, if helpful, a concise 1-2 line note on key Islamic terms.\n\nText:\n${text}`,
         system_instruction:
           'You are an accurate multilingual Islamic translator (Arabic, Urdu, English). Never alter Quranic or Hadith meaning. Mark translations of Quranic verses clearly as approximate meanings.',
@@ -362,6 +455,64 @@ async function startServer() {
     } catch (err) {
       console.error('[/api/ai/translate] Error:', err);
       res.status(500).json({ error: 'Translation failed. Please try again.' });
+    }
+  });
+
+  // Audio transcription endpoint (fallback when device lacks Web Speech API or Google Speech Services)
+  app.post('/api/ai/transcribe', express.json({ limit: '8mb' }), async (req, res) => {
+    const body = req.body as Record<string, unknown>;
+    const rawBase64 = typeof body?.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+    const rawMime = typeof body?.mimeType === 'string' ? body.mimeType.split(';')[0].trim().toLowerCase() : 'audio/webm';
+    const language = ['ur', 'ar', 'en'].includes(String(body?.language)) ? String(body.language) : 'ur';
+
+    if (!rawBase64 || rawBase64.length > 7_500_000) {
+      res.status(400).json({ error: 'Audio clip is missing or too large (max ~5 MB).' });
+      return;
+    }
+    const mimeType = ALLOWED_AUDIO_MIME_TYPES.has(rawMime) ? rawMime : 'audio/webm';
+
+    const audioAi = getAudioAiClient();
+    if (!audioAi) {
+      res.status(503).json({
+        error:
+          'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in Cloud Run environment variables (or AI Studio Settings > Secrets).',
+      });
+      return;
+    }
+
+    const langHint =
+      language === 'ur'
+        ? 'Transcribe this spoken audio accurately in Urdu script (or Arabic/English if spoken in those languages). Return only the transcribed text.'
+        : language === 'ar'
+          ? 'Transcribe this spoken audio accurately in Arabic. Return only the transcribed text.'
+          : 'Transcribe this spoken audio accurately. Return only the transcribed text.';
+
+    try {
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.5-transcribe',
+        input: [
+          {
+            type: 'audio',
+            data: rawBase64,
+            mime_type: mimeType,
+          },
+          {
+            type: 'text',
+            text: langHint,
+          },
+        ],
+        store: false,
+      });
+
+      const text = interaction.output_text?.trim() || '';
+      if (!text) {
+        res.status(502).json({ error: 'Could not transcribe clear speech from the audio. Please try again.' });
+        return;
+      }
+      res.json({ text });
+    } catch (err) {
+      console.error('[/api/ai/transcribe] Error:', err);
+      res.status(500).json({ error: 'Voice transcription failed. Please try again.' });
     }
   });
 

@@ -3,6 +3,7 @@ import { RotateCcw, Volume2 } from 'lucide-react';
 import { AZKAR_LIST, type AzkarItem } from '../../data/islamicContent';
 import type { Language } from '../../types/app';
 import { readStorage, writeStorage } from '../../lib/storage';
+import { speakTextCrossPlatform } from '../../lib/nativeVoice';
 import { SectionHeader } from '../common/UIPrimitives';
 
 const CATEGORIES: { id: 'all' | AzkarItem['category']; label: string }[] = [
@@ -52,12 +53,7 @@ export const AzkarTasbeehView: React.FC<{ language: Language }> = ({ language })
   };
 
   const speakArabic = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ar-SA';
-    u.rate = 0.85;
-    window.speechSynthesis.speak(u);
+    speakTextCrossPlatform(text, 'ar');
   };
 
   const items = category === 'all' ? AZKAR_LIST : AZKAR_LIST.filter((a) => a.category === category);

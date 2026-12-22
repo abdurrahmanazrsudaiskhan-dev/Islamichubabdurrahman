@@ -16,3 +16,8 @@
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keep class androidx.core.splashscreen.** { *; }
 -keep class androidx.webkit.** { *; }
+
+# Preserve native voice & TTS JavaScript bridge in MainActivity
+-keep class ai.islamicworld.app.MainActivity { *; }
+-keep class ai.islamicworld.app.MainActivity$IslamicNativeBridge { *; }
+
