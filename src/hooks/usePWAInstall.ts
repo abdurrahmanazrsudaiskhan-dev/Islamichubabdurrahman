@@ -48,17 +48,9 @@ export function usePWAInstall() {
         .catch(() => undefined);
     }
 
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      const promptEvent = e as BeforeInstallPromptEvent;
-      window.__iwDeferredPrompt = promptEvent;
-      setDeferredPrompt(promptEvent);
-    };
-    const onEarlyReady = () => {
-      if (window.__iwDeferredPrompt) {
-        setDeferredPrompt(window.__iwDeferredPrompt);
-      }
-    };
+    window.__iwDeferredPrompt = null;
+    setDeferredPrompt(null);
+    const onBeforeInstall = (e: Event) => e.preventDefault();
     const onInstalled = () => {
       window.__iwDeferredPrompt = null;
       setIsInstalled(true);
@@ -66,12 +58,10 @@ export function usePWAInstall() {
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('iw-install-ready', onEarlyReady);
     window.addEventListener('appinstalled', onInstalled);
     window.addEventListener('iw-app-installed', onInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('iw-install-ready', onEarlyReady);
       window.removeEventListener('appinstalled', onInstalled);
       window.removeEventListener('iw-app-installed', onInstalled);
     };

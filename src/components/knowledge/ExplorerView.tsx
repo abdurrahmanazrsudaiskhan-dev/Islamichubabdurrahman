@@ -8,7 +8,7 @@ import {
   STORIES_LIST,
 } from '../../data/islamicContent';
 import type { AIMode, AppPreferences } from '../../types/app';
-import { apiUrl } from '../../lib/apiBase';
+import { apiUrl, fetchJson } from '../../lib/apiBase';
 import { SectionHeader } from '../common/UIPrimitives';
 
 interface MosqueResult {
@@ -60,14 +60,14 @@ export const ExplorerView: React.FC<{
     setTrLoading(true);
     setTrErr(null);
     try {
-      const res = await fetch(apiUrl('/api/ai/translate'), {
+      const result = await fetchJson(apiUrl('/api/ai/translate'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trText, fromLang: trFrom, toLang: trTo }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Translation failed');
-      setTrResult(data.translation);
+      if (!result.ok || !result.data) throw new Error(result.message);
+      if (typeof result.data.translation !== 'string') throw new Error('Translation failed');
+      setTrResult(result.data.translation);
     } catch (e) {
       setTrErr(e instanceof Error ? e.message : 'Translation error');
     } finally {
