@@ -44,7 +44,7 @@ import {
 } from './lib/fonts';
 import {
   BrandEmblem,
-  LedIconBadge,
+  CraftIconBadge,
   OfflineIndicator,
   SplashScreen,
 } from './components/common/UIPrimitives';
@@ -201,7 +201,7 @@ export default function App() {
     html.style.setProperty('--font-en', resolveFontFamily(ENGLISH_FONTS, prefs.englishFont));
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', prefs.theme === 'dark' ? '#061210' : '#064E3B');
+      metaTheme.setAttribute('content', prefs.theme === 'dark' ? '#0E1B16' : '#F7F4EC');
     }
     writeStorage('prefs', prefs);
   }, [prefs, t.dir]);
@@ -313,29 +313,30 @@ export default function App() {
   const langBadgeLabel = prefs.language === 'en' ? 'EN' : prefs.language === 'ur' ? 'اردو' : 'عربي';
 
   const renderDrawerNav = () => (
-    <nav className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
-      {NAV_GROUPS.map((group, gIdx) => (
-        <div key={group.groupKey} className="space-y-1.5">
-          <p className="px-3 text-xs font-semibold text-[#5B736A] dark:text-[#7E9C90] tracking-wide">
+    <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.groupKey} className="space-y-2">
+          <p className="px-3 text-xs font-semibold text-[#8C6825] dark:text-[#C9A75A] tracking-wide">
             {t.groups[group.groupKey]}
           </p>
           <div className="space-y-1">
-            {group.items.map((item, iIdx) => {
+            {group.items.map((item) => {
               const active = activeModule === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => navigate(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-semibold transition-all cursor-pointer ${
+                  className={`w-full min-h-[52px] flex items-center gap-3.5 px-3 py-2.5 rounded-2xl text-sm font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-700/14 text-emerald-900 dark:bg-[#C89B3C]/20 dark:text-[#F3D587]'
-                      : 'text-[#284239] dark:text-[#C5DBD2] hover:bg-emerald-700/8 dark:hover:bg-white/6'
+                      ? 'bg-[#EFE8D5] text-[#163026] border border-[#A6833A]/40 dark:bg-[#1E352C] dark:text-[#E8CE8E] dark:border-[#C9A75A]/40'
+                      : 'text-[#284239] dark:text-[#DED9CB] border border-transparent hover:bg-[#EFEAE0] dark:hover:bg-[#192D25]'
                   }`}
                 >
-                  <LedIconBadge size="sm" delaySec={(gIdx * 2 + iIdx) * 1.15}>
+                  <CraftIconBadge size="sm" solid={active}>
                     {item.icon}
-                  </LedIconBadge>
-                  <span className="leading-normal text-start">{t.nav[item.id]}</span>
+                  </CraftIconBadge>
+                  <span className="leading-[1.7] text-start truncate">{t.nav[item.id]}</span>
                 </button>
               );
             })}
@@ -441,29 +442,32 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F7F5] dark:bg-[#061210] text-[#0F241D] dark:text-[#EAF3EF]">
-      {/* Unified Slide-Out Navigation Drawer (No desktop sidebar anywhere) */}
+    <div className="min-h-screen flex flex-col bg-[#F7F4EC] dark:bg-[#0E1B16] paper-grain text-[#163026] dark:text-[#EFECE4]">
+      {/* Unified Slide-Out Navigation Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex"
+          className="fixed inset-0 z-50 bg-[#0A1511]/65 backdrop-blur-sm flex"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
         >
-          <aside className="w-[86vw] max-w-sm h-full bg-white dark:bg-[#091815] flex flex-col shadow-2xl">
-            <div className="px-5 py-4 flex items-center justify-between border-b border-emerald-900/10 dark:border-[#C89B3C]/15">
-              <div className="flex items-center gap-3">
-                <BrandEmblem size={42} />
-                <div>
-                  <p className="text-base font-bold text-[#0F241D] dark:text-white leading-tight">
+          <aside className="w-[86vw] max-w-sm h-full bg-[#FFFDF8] dark:bg-[#12221C] border-e border-[#A6833A]/25 flex flex-col shadow-2xl">
+            <div className="px-5 py-5 flex items-center justify-between gap-3 border-b border-[#163026]/10 dark:border-[#C9A75A]/18">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <BrandEmblem size={44} />
+                <div className="min-w-0">
+                  <p className="text-base font-bold text-[#163026] dark:text-[#FFFDF8] leading-snug truncate">
                     {t.appName}
                   </p>
-                  <p className="text-xs font-arabic text-[#C89B3C]">{t.appNameNative}</p>
+                  <p className="text-xs font-arabic text-[#8C6825] dark:text-[#E6CC8A]">
+                    {t.appNameNative}
+                  </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2.5 rounded-xl hover:bg-emerald-700/10 cursor-pointer"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-xl craft-stone text-[#163026] dark:text-[#EFECE4] hover:border-[#A6833A]/45 cursor-pointer shrink-0"
                 aria-label="Close navigation"
               >
                 <X className="w-5 h-5" />
@@ -474,95 +478,103 @@ export default function App() {
         </div>
       )}
 
-      {/* Bold Unified Android App Top Bar */}
-      <header className="sticky top-0 z-30 pt-safe select-none glass-surface border-b border-emerald-900/10 dark:border-[#C89B3C]/15">
-        <div className="h-16 px-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            onClick={() => setMobileMenuOpen(true)}
-            className="p-2 -ml-1 rounded-xl hover:bg-emerald-700/10 cursor-pointer shrink-0"
-            aria-label="Open menu"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
-          <button
-            onClick={() => navigate('dashboard')}
-            className="flex items-center gap-2.5 min-w-0 cursor-pointer"
-          >
-            <BrandEmblem size={34} />
-            <span className="text-base sm:text-lg font-bold tracking-tight text-[#0F241D] dark:text-white truncate">
-              {activeModule === 'dashboard' ? t.appName : t.nav[activeModule]}
-            </span>
-          </button>
-        </div>
+      {/* Calm, Spacious Top App Bar */}
+      <header className="sticky top-0 z-30 pt-safe select-none glass-surface border-b border-[#163026]/12 dark:border-[#C9A75A]/18">
+        <div className="h-16 px-4 sm:px-5 max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="w-11 h-11 inline-flex items-center justify-center rounded-xl craft-stone text-[#163026] dark:text-[#EFECE4] hover:border-[#A6833A]/45 cursor-pointer shrink-0"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('dashboard')}
+              className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+            >
+              <BrandEmblem size={36} />
+              <span className="text-[15px] sm:text-lg font-bold tracking-tight text-[#163026] dark:text-[#FFFDF8] truncate whitespace-nowrap leading-normal py-0.5">
+                {activeModule === 'dashboard' ? t.appName : t.nav[activeModule]}
+              </span>
+            </button>
+          </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={cycleLanguage}
-            className="px-3 py-2 rounded-xl bg-[#EBF1EE] dark:bg-[#122925] hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-semibold text-[#0F241D] dark:text-[#E5C267] whitespace-nowrap cursor-pointer"
-            title="Switch language (EN / Urdu / Arabic)"
-          >
-            {langBadgeLabel}
-          </button>
-          <button
-            onClick={() => updatePrefs({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}
-            aria-label="Toggle light or dark mode"
-            className="p-2.5 rounded-xl bg-[#EBF1EE] dark:bg-[#122925] hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-[#0F241D] dark:text-[#E5C267] cursor-pointer"
-          >
-            {prefs.theme === 'dark' ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
-          </button>
-        </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={cycleLanguage}
+              className="min-h-[44px] px-3.5 rounded-xl craft-stone hover:border-[#A6833A]/45 text-xs font-bold text-[#163026] dark:text-[#E6CC8A] whitespace-nowrap cursor-pointer"
+              title="Switch language (EN / Urdu / Arabic)"
+            >
+              {langBadgeLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => updatePrefs({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}
+              aria-label="Toggle light or dark mode"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-xl craft-stone hover:border-[#A6833A]/45 text-[#163026] dark:text-[#E6CC8A] cursor-pointer"
+            >
+              {prefs.theme === 'dark' ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Spacious Full-Width App Body */}
-      <main className="flex-1 w-full max-w-4xl mx-auto px-3.5 sm:px-5 py-5 pb-28 min-w-0">
+      {/* Spacious App Content */}
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 pb-32 min-w-0">
         {renderActiveView()}
       </main>
 
-      {/* Bold Unified Android Bottom Thumb Navigation with Glowing Circular LED Icons */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 select-none glass-surface border-t border-emerald-900/10 dark:border-[#C89B3C]/15 pb-safe">
-        <div className="max-w-4xl mx-auto grid grid-cols-5 h-[72px]">
+      {/* Spacious 5-Tab Bottom Navigation Bar (Home, Prayer, Quran, AI Chat, More) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 select-none glass-surface border-t border-[#163026]/12 dark:border-[#C9A75A]/18 pb-safe shadow-[0_-4px_16px_rgba(14,27,22,0.06)]">
+        <div className="max-w-4xl mx-auto grid grid-cols-5 h-[76px] px-1.5">
           {(
             [
-              { id: 'dashboard', label: t.common.home, icon: Home, delay: 0 },
-              { id: 'ai-chat', label: t.common.aiTab, icon: MessageSquareText, delay: 1.5 },
-              { id: 'prayer', label: t.common.prayerTab, icon: Compass, delay: 3 },
-              { id: 'quran', label: t.common.quranTab, icon: BookOpen, delay: 4.5 },
+              { id: 'dashboard', label: t.common.home, icon: Home },
+              { id: 'prayer', label: t.common.prayerTab, icon: Compass },
+              { id: 'quran', label: t.common.quranTab, icon: BookOpen },
+              { id: 'ai-chat', label: t.common.aiTab, icon: MessageSquareText },
             ] as const
-          ).map(({ id, label, icon: Icon, delay }) => {
+          ).map(({ id, label, icon: Icon }) => {
             const active = activeModule === id;
             return (
               <button
                 key={id}
+                type="button"
                 onClick={() => navigate(id)}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer transition-all active:scale-95 ${
+                className={`flex flex-col items-center justify-center gap-1 min-w-0 px-1 cursor-pointer transition-colors active:scale-95 ${
                   active
-                    ? 'text-emerald-700 dark:text-[#F3D587]'
-                    : 'text-[#5B736A] dark:text-[#86A397]'
+                    ? 'text-[#1B4D3E] dark:text-[#E8CE8E]'
+                    : 'text-[#5A6D64] dark:text-[#9DA69E] hover:text-[#163026] dark:hover:text-[#EFECE4]'
                 }`}
               >
-                {active ? (
-                  <LedIconBadge size="sm" delaySec={delay} className="!w-8 !h-8">
-                    <Icon className="w-4.5 h-4.5" />
-                  </LedIconBadge>
-                ) : (
-                  <span className="w-8 h-8 rounded-full flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
-                  </span>
-                )}
-                <span className="leading-normal">{label}</span>
+                <span
+                  className={`w-11 h-9 rounded-xl flex items-center justify-center transition-all ${
+                    active ? 'craft-brass-medallion-solid' : ''
+                  }`}
+                >
+                  <Icon className="w-[21px] h-[21px] shrink-0" />
+                </span>
+                <span className="text-[11.5px] font-semibold leading-normal whitespace-nowrap truncate max-w-full">
+                  {label}
+                </span>
               </button>
             );
           })}
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#5B736A] dark:text-[#86A397] cursor-pointer transition-transform active:scale-95"
+            className="flex flex-col items-center justify-center gap-1 min-w-0 px-1 text-[#5A6D64] dark:text-[#9DA69E] hover:text-[#163026] dark:hover:text-[#EFECE4] cursor-pointer transition-colors active:scale-95"
           >
-            <span className="w-8 h-8 rounded-full flex items-center justify-center">
-              <Menu className="w-5 h-5" />
+            <span className="w-11 h-9 rounded-xl flex items-center justify-center">
+              <Menu className="w-[21px] h-[21px] shrink-0" />
             </span>
-            <span className="leading-normal">{t.common.more}</span>
+            <span className="text-[11.5px] font-semibold leading-normal whitespace-nowrap truncate max-w-full">
+              {t.common.more}
+            </span>
           </button>
         </div>
       </nav>

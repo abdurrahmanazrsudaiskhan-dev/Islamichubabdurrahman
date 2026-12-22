@@ -104,32 +104,54 @@
 }
 
 @layer base {
+  /* Tactile Physical-Craft Palette: Fine Parchment / Travertine / Olive-Emerald / Antique Brass */
   :root {
-    --surface-canvas: #f4f7f5;
-    --surface-card: #ffffff;
-    --surface-muted: #ebf1ee;
-    --border-hairline: rgba(6, 78, 59, 0.12);
-    --brand-emerald: #065f46;
-    --brand-emerald-deep: #064e3b;
-    --brand-turquoise: #0d9488;
-    --brand-gold: #c89b3c;
-    --brand-blue: #0b2538;
+    --surface-canvas: #f7f4ec;
+    --surface-card: #fffdf8;
+    --surface-muted: #efeae0;
+    --surface-recessed: #e7e0d2;
+    --ink-primary: #163026;
+    --ink-secondary: #43574e;
+    --ink-muted: #5a6d64;
+    --border-hairline: rgba(22, 48, 38, 0.14);
+    --border-brass: rgba(166, 131, 58, 0.34);
+    --brand-emerald: #1b4d3e;
+    --brand-emerald-hover: #143d31;
+    --brand-gold: #a6833a;
+    --brand-gold-soft: #f0e6cf;
+    --shadow-paper: 0 2px 6px rgba(22, 48, 38, 0.05), 0 1px 2px rgba(22, 48, 38, 0.04);
+    --shadow-tactile: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 2px 4px rgba(22, 48, 38, 0.08);
+    --shadow-inset: inset 0 1px 3px rgba(22, 48, 38, 0.09);
     --font-en: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
     --font-urdu: "Mehr Nastaliq Web", "Nafees Nastaleeq", "Noto Nastaliq Urdu", "Gulzar", serif;
     --font-arabic: "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif;
   }
 
+  /* Deep Masjid-Night Palette */
   .dark {
-    --surface-canvas: #061210;
-    --surface-card: #0c1d1a;
-    --surface-muted: #122925;
-    --border-hairline: rgba(200, 155, 60, 0.16);
+    --surface-canvas: #0e1b16;
+    --surface-card: #14251f;
+    --surface-muted: #1b3028;
+    --surface-recessed: #0b1612;
+    --ink-primary: #efece4;
+    --ink-secondary: #c4bfb2;
+    --ink-muted: #9da69e;
+    --border-hairline: rgba(201, 167, 90, 0.18);
+    --border-brass: rgba(201, 167, 90, 0.38);
+    --brand-emerald: #26634f;
+    --brand-emerald-hover: #2e755e;
+    --brand-gold: #c9a75a;
+    --brand-gold-soft: rgba(201, 167, 90, 0.15);
+    --shadow-paper: 0 2px 10px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.22);
+    --shadow-tactile: 0 1px 0 rgba(255, 250, 235, 0.08) inset, 0 2px 6px rgba(0, 0, 0, 0.34);
+    --shadow-inset: inset 0 1px 4px rgba(0, 0, 0, 0.38);
   }
 
-  /* Crisp, balanced professional scale — zero clipped headings or overflow */
   html {
     font-size: 15px;
     font-family: var(--font-en);
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
     scroll-behavior: smooth;
   }
 
@@ -139,18 +161,28 @@
     }
   }
 
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
   html[data-lang="ur"] {
     font-family: var(--font-urdu), var(--font-en);
     letter-spacing: 0;
   }
 
   html[data-lang="ur"] body {
-    line-height: 2.05;
+    line-height: 1.95;
   }
 
   html[data-lang="ar"] {
     font-family: var(--font-arabic), var(--font-en);
     letter-spacing: 0;
+  }
+
+  html[data-lang="ar"] body {
+    line-height: 1.75;
   }
 
   h1, h2, h3, .font-display {
@@ -164,22 +196,68 @@
     font-family: var(--font-urdu), var(--font-en);
     line-height: 2.05;
     letter-spacing: 0;
-    padding-top: 0.1em;
-    padding-bottom: 0.1em;
+    padding-top: 0.14em;
+    padding-bottom: 0.14em;
   }
 
   html[data-lang="ar"] h1,
   html[data-lang="ar"] h2,
   html[data-lang="ar"] h3 {
     font-family: var(--font-arabic), var(--font-en);
-    line-height: 1.7;
+    line-height: 1.65;
     letter-spacing: 0;
   }
 }
 
+/* Tactile fine-paper & woven stone surfaces */
+.craft-paper {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-paper);
+}
+
+.craft-stone {
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-hairline);
+}
+
+.craft-tray {
+  background-color: var(--surface-recessed);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-inset);
+}
+
+.craft-tile-active {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-brass);
+  box-shadow: var(--shadow-tactile);
+}
+
+.craft-brass-medallion {
+  background: linear-gradient(155deg, #fbf7ec 0%, #eadec2 100%);
+  border: 1px solid rgba(166, 131, 58, 0.42);
+  color: #163026;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 2px 5px rgba(22, 48, 38, 0.1);
+}
+
+.dark .craft-brass-medallion {
+  background: linear-gradient(155deg, #273e34 0%, #1a2d25 100%);
+  border: 1px solid rgba(201, 167, 90, 0.42);
+  color: #e6cc8a;
+  box-shadow: 0 1px 0 rgba(230, 204, 138, 0.16) inset, 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.craft-brass-medallion-solid {
+  background: linear-gradient(160deg, #1f5947 0%, #143d31 100%);
+  border: 1px solid rgba(201, 167, 90, 0.55);
+  color: #f6ead0;
+  box-shadow: 0 1px 0 rgba(255, 244, 214, 0.18) inset, 0 3px 8px rgba(14, 27, 22, 0.25);
+}
+
+/* Script Typography Utilities */
 .font-quran {
   font-family: var(--font-arabic), "Amiri", "Scheherazade New", serif;
-  line-height: 2.3;
+  line-height: 2.25;
   letter-spacing: 0;
 }
 
@@ -191,19 +269,19 @@
 
 .font-urdu {
   font-family: var(--font-urdu), var(--font-en);
-  line-height: 2.25;
+  line-height: 2.1;
   letter-spacing: 0;
-  word-spacing: 0.04em;
+  word-spacing: 0.05em;
 }
 
-/* Give Nastaliq ascenders/descenders vertical breathing room inside controls */
+/* Generous Nastaliq breathing room inside controls so nothing ever clips */
 html[data-lang="ur"] button,
 html[data-lang="ur"] label,
 html[data-lang="ur"] select,
 html[data-lang="ur"] input,
 html[data-lang="ur"] textarea {
   letter-spacing: 0;
-  line-height: 1.95;
+  line-height: 1.88;
 }
 
 .font-mono-num {
@@ -215,17 +293,28 @@ html[data-lang="ur"] textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle Islamic 8-point star geometric pattern */
+/* Understated hand-carved geometric mashrabiya / 8-point star motif */
 .islamic-pattern-subtle {
-  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c89b3c' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M32 6 L39 25 L58 32 L39 39 L32 58 L25 39 L6 32 L25 25 Z'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 64px 64px;
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23a6833a' stroke-opacity='0.11' stroke-width='0.9'%3E%3Cpath d='M36 6 L44 28 L66 36 L44 44 L36 66 L28 44 L6 36 L28 28 Z'/%3E%3Crect x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
 }
 
 .dark .islamic-pattern-subtle {
-  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23d4af37' stroke-opacity='0.09' stroke-width='0.85'%3E%3Cpath d='M32 6 L39 25 L58 32 L39 39 L32 58 L25 39 L6 32 L25 25 Z'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c9a75a' stroke-opacity='0.09' stroke-width='0.9'%3E%3Cpath d='M36 6 L44 28 L66 36 L44 44 L36 66 L28 44 L6 36 L28 28 Z'/%3E%3Crect x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Native Android app feel: remove browser blue tap flash & pull-bounce */
+/* Native linen paper texture hint on light background */
+.paper-grain {
+  background-image: radial-gradient(rgba(22, 48, 38, 0.025) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.dark .paper-grain {
+  background-image: radial-gradient(rgba(239, 236, 228, 0.02) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+/* Tactile native feel */
 * {
   -webkit-tap-highlight-color: transparent;
 }
@@ -250,18 +339,17 @@ a,
   padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
 }
 
-/* Glass panel surface utility */
+/* Tactile translucent stone/parchment bars */
 .glass-surface {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(247, 244, 236, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .dark .glass-surface {
-  background: rgba(10, 26, 23, 0.88);
+  background: rgba(14, 27, 22, 0.94);
 }
 
-/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -281,18 +369,18 @@ a,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(6, 95, 70, 0.24);
+  background: rgba(166, 131, 58, 0.28);
   border-radius: 999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(200, 155, 60, 0.26);
+  background: rgba(201, 167, 90, 0.28);
 }
 
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -301,80 +389,33 @@ a,
 }
 
 .animate-fade-up {
-  animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Generous thumb-friendly touch targets */
 .touch-target {
-  min-height: 46px;
-  min-width: 46px;
+  min-height: 48px;
+  min-width: 48px;
 }
 
-/* Circular glowing multi-color LED icon orbs */
-@keyframes ledColorCycle {
-  0% {
-    background: radial-gradient(circle at 30% 30%, #34d399, #047857 72%);
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.72), 0 0 28px rgba(16, 185, 129, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
-    border-color: rgba(167, 243, 208, 0.85);
-  }
-  20% {
-    background: radial-gradient(circle at 30% 30%, #22d3ee, #0369a1 72%);
-    box-shadow: 0 0 14px rgba(6, 182, 212, 0.72), 0 0 28px rgba(6, 182, 212, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
-    border-color: rgba(165, 243, 252, 0.85);
-  }
-  40% {
-    background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8 72%);
-    box-shadow: 0 0 14px rgba(59, 130, 246, 0.72), 0 0 28px rgba(59, 130, 246, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
-    border-color: rgba(191, 219, 254, 0.85);
-  }
-  60% {
-    background: radial-gradient(circle at 30% 30%, #c084fc, #7e22ce 72%);
-    box-shadow: 0 0 14px rgba(168, 85, 247, 0.72), 0 0 28px rgba(168, 85, 247, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
-    border-color: rgba(233, 213, 255, 0.85);
-  }
-  80% {
-    background: radial-gradient(circle at 30% 30%, #fbbf24, #b45309 72%);
-    box-shadow: 0 0 14px rgba(245, 158, 11, 0.72), 0 0 28px rgba(245, 158, 11, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
-    border-color: rgba(254, 240, 138, 0.85);
-  }
-  100% {
-    background: radial-gradient(circle at 30% 30%, #34d399, #047857 72%);
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.72), 0 0 28px rgba(16, 185, 129, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
-    border-color: rgba(167, 243, 208, 0.85);
-  }
-}
-
-@keyframes ledSoftRing {
-  0% {
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
-    color: #10b981;
-  }
-  25% {
-    box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
-    color: #06b6d4;
-  }
-  50% {
-    box-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
-    color: #a855f7;
-  }
-  75% {
-    box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
-    color: #f59e0b;
-  }
-  100% {
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
-    color: #10b981;
-  }
-}
-
+/* Clean non-glowing fallback classes for any legacy references */
 .led-orb {
-  border-radius: 9999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.7);
-  color: #ffffff;
-  animation: ledColorCycle 10s linear infinite;
+  background: linear-gradient(155deg, #fbf7ec 0%, #eadec2 100%);
+  border: 1px solid rgba(166, 131, 58, 0.42);
+  color: #163026;
+  border-radius: 14px;
 }
 
-.led-ring-active {
-  border-radius: 9999px;
-  animation: ledSoftRing 8s linear infinite;
+.dark .led-orb {
+  background: linear-gradient(155deg, #273e34 0%, #1a2d25 100%);
+  border: 1px solid rgba(201, 167, 90, 0.42);
+  color: #e6cc8a;
+}
+
+/* Hide scrollbars cleanly on horizontal galleries */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

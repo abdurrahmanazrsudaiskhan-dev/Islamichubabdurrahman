@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Download, Moon, Sun, Trash2, Type } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Download,
+  Moon,
+  Sun,
+  Trash2,
+  Type,
+} from 'lucide-react';
 import type { AppPreferences, DashboardWidgets, Language, Madhab } from '../../types/app';
 import { clearAllAppStorage, readStorage, writeStorage } from '../../lib/storage';
 import {
@@ -11,11 +20,18 @@ import {
 import { getDisplayHijriDate } from '../../lib/prayerUtils';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { isNativeAndroidApp } from '../../lib/apiBase';
+import { HARAMAIN_PHOTOS } from '../../data/haramainGallery';
 import {
+  ArchMotifDivider,
   BrandEmblem,
-  LedIconBadge,
-  SectionHeader,
+  CraftIconBadge,
+  TactileSwitch,
 } from '../common/UIPrimitives';
+
+const SETTINGS_HERO_PHOTO = '/src/assets/images/madinah_arches_dusk_1797940569403.jpg';
+const CREDITS_BACKDROP_PHOTO = '/src/assets/images/makkah_colonnade_dawn_1797940570014.jpg';
+const PREVIEW_MAKKAH = '/src/assets/images/makkah_kaaba_courtyard_1797940568096.jpg';
+const PREVIEW_MADINAH = '/src/assets/images/madinah_umbrellas_morning_1797940571535.jpg';
 
 interface Props {
   prefs: AppPreferences;
@@ -30,9 +46,9 @@ const FontPickerGrid: React.FC<{
   rtl?: boolean;
   onSelect: (id: string) => void;
 }> = ({ title, options, selectedId, rtl = false, onSelect }) => (
-  <div className="space-y-2.5">
-    <h4 className="text-sm font-bold text-[#0F241D] dark:text-[#F3D587]">{title}</h4>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+  <div className="space-y-3">
+    <h4 className="text-sm font-bold text-[#163026] dark:text-[#E6CC8A] px-0.5">{title}</h4>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {options.map((font) => {
         const active = selectedId === font.id;
         return (
@@ -40,24 +56,32 @@ const FontPickerGrid: React.FC<{
             key={font.id}
             type="button"
             onClick={() => onSelect(font.id)}
-            className={`text-start rounded-2xl p-3.5 border transition-all cursor-pointer active:scale-[0.98] ${
+            className={`text-start rounded-2xl p-4 sm:p-4.5 min-h-[98px] border transition-colors cursor-pointer active:scale-[0.99] flex flex-col justify-between gap-2.5 ${
               active
-                ? 'bg-emerald-700/12 border-emerald-600 dark:bg-[#C89B3C]/18 dark:border-[#F3D587] ring-1 ring-emerald-600/30 dark:ring-[#F3D587]/40'
-                : 'bg-[#F4F7F5] dark:bg-[#112622] border-emerald-900/10 dark:border-[#C89B3C]/15 hover:border-emerald-600/40'
+                ? 'bg-[#F8F3E6] dark:bg-[#1C332B] border-[#A6833A] dark:border-[#C9A75A] shadow-sm'
+                : 'bg-[#F2EDE2]/80 dark:bg-[#11201A] border-[#163026]/12 dark:border-[#C9A75A]/15 hover:border-[#A6833A]/45'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#0F241D] dark:text-white">
+            <div className="flex items-center justify-between gap-2.5 w-full">
+              <span className="text-xs font-bold text-[#163026] dark:text-[#EFECE4] leading-normal">
                 {font.label}
               </span>
-              <span className="text-[11px] text-[#546B62] dark:text-[#93B0A4]">
-                {active ? '✓' : font.nativeLabel}
-              </span>
+              {active ? (
+                <span className="w-6 h-6 rounded-full bg-[#1B4D3E] dark:bg-[#C9A75A] text-[#FAF4E4] dark:text-[#0E1B16] inline-flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                </span>
+              ) : (
+                <span className="text-[11px] text-[#5A6D64] dark:text-[#9DA69E] truncate">
+                  {font.nativeLabel}
+                </span>
+              )}
             </div>
             <p
               dir={rtl ? 'rtl' : 'ltr'}
               style={{ fontFamily: font.cssFamily }}
-              className="mt-2 text-base text-[#1A352C] dark:text-[#E8F3EE] leading-[2]"
+              className={`text-base sm:text-[17px] text-[#163026] dark:text-[#EFECE4] ${
+                rtl ? 'leading-[2.15] text-right' : 'leading-relaxed text-left'
+              }`}
             >
               {font.sample}
             </p>
@@ -68,9 +92,41 @@ const FontPickerGrid: React.FC<{
   </div>
 );
 
+const DualHaramainPreview: React.FC = () => {
+  const [errA, setErrA] = useState(false);
+  const [errB, setErrB] = useState(false);
+  if (errA && errB) return null;
+  return (
+    <div className="flex items-center -space-x-2 rtl:space-x-reverse" aria-hidden="true">
+      {!errA && (
+        <img
+          src={PREVIEW_MAKKAH}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => setErrA(true)}
+          className="w-10 h-10 rounded-xl object-cover border-2 border-[#FFFDF8] dark:border-[#14251F] shadow-sm"
+        />
+      )}
+      {!errB && (
+        <img
+          src={PREVIEW_MADINAH}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => setErrB(true)}
+          className="w-10 h-10 rounded-xl object-cover border-2 border-[#FFFDF8] dark:border-[#14251F] shadow-sm"
+        />
+      )}
+    </div>
+  );
+};
+
 export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onResetApp }) => {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [heroErr, setHeroErr] = useState(false);
+  const [creditsErr, setCreditsErr] = useState(false);
+  const [failedGallery, setFailedGallery] = useState<Record<string, boolean>>({});
   const t = TRANSLATIONS[prefs.language];
+  const isRtl = t.dir === 'rtl';
 
   const toggleWidget = (key: keyof DashboardWidgets) => {
     onUpdatePrefs({
@@ -81,8 +137,12 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
     });
   };
 
-  const widgetLabels: { key: keyof DashboardWidgets; label: string }[] = [
-    { key: 'showHeroPrayer', label: t.settings.widgetLabels.showHeroPrayer },
+  const widgetLabels: { key: keyof DashboardWidgets; label: string; preview?: React.ReactNode }[] = [
+    {
+      key: 'showHeroPrayer',
+      label: t.settings.widgetLabels.showHeroPrayer,
+      preview: <DualHaramainPreview />,
+    },
     { key: 'showWorshipSummary', label: t.settings.widgetLabels.showWorshipSummary },
     { key: 'showNaflTimes', label: t.settings.widgetLabels.showNaflTimes },
     { key: 'showDailyVerse', label: t.settings.widgetLabels.showDailyVerse },
@@ -90,101 +150,168 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
     { key: 'showQuickLaunch', label: t.settings.widgetLabels.showQuickLaunch },
   ];
 
-  return (
-    <div className="space-y-5 animate-fade-up max-w-4xl">
-      <SectionHeader
-        title={t.settings.title}
-        subtitle={t.settings.subtitle}
-      />
+  const galleryHeading =
+    prefs.language === 'ur'
+      ? 'مکہ مکرمہ اور مدینہ منورہ کی تصاویر'
+      : prefs.language === 'ar'
+        ? 'معرض صور الحرمين الشريفين'
+        : 'Makkah & Madinah Gallery';
 
-      {/* General Settings */}
-      <section className="rounded-3xl bg-white dark:bg-[#0C1D1A] border border-emerald-900/10 dark:border-[#C89B3C]/15 p-5 space-y-5 shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#546B62] dark:text-[#93B0A4]">
+  const gallerySub =
+    prefs.language === 'ur'
+      ? 'مسجد الحرام اور مسجد النبوی کے پُرسکون مناظر — ایپ میں آف لائن محفوظ'
+      : prefs.language === 'ar'
+        ? 'لقطات مختارة من المسجد الحرام والمسجد النبوي محفوظة داخل التطبيق'
+        : 'Curated documentary photography of the Two Holy Mosques, bundled offline.';
+
+  return (
+    <div className="space-y-6 animate-fade-up">
+      {/* Editorial Haramain Hero Header */}
+      <section className="relative rounded-3xl overflow-hidden bg-[#0E1B16] text-[#EFECE4] min-h-[196px] sm:min-h-[214px] flex flex-col justify-end border border-[#A6833A]/35 shadow-md">
+        {!heroErr && (
+          <img
+            src={SETTINGS_HERO_PHOTO}
+            alt="Arches of Al-Masjid an-Nabawi at dusk"
+            referrerPolicy="no-referrer"
+            onError={() => setHeroErr(true)}
+            className="absolute inset-0 w-full h-full object-cover opacity-70"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0E1B16]/94 via-[#0E1B16]/62 to-[#0E1B16]/32 islamic-pattern-subtle" />
+        <div className="relative z-10 p-5 sm:p-7 space-y-2">
+          <p className="text-xs font-medium text-[#E8CE8E]">
+            {prefs.language === 'ur'
+              ? 'مسجد النبوی کے محراب · مدینہ منورہ'
+              : prefs.language === 'ar'
+                ? 'أقواس المسجد النبوي · المدينة المنورة'
+                : 'Al-Masjid an-Nabawi · Madinah'}
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#FFFDF8] leading-snug">
+            {t.settings.title}
+          </h1>
+          <p className="text-sm sm:text-[15px] text-[#DED9CB] max-w-2xl leading-relaxed">
+            {t.settings.subtitle}
+          </p>
+        </div>
+      </section>
+
+      {/* General Settings Card */}
+      <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* App Language Tactile Segmented Control */}
+          <div className="space-y-2.5">
+            <label className="block text-sm font-semibold text-[#163026] dark:text-[#EFECE4]">
               {t.settings.appLanguage}
             </label>
-            <div className="flex gap-1 p-1 rounded-xl bg-[#EBF1EE] dark:bg-[#122925]">
+            <div className="craft-tray flex gap-1.5 p-1.5 rounded-2xl">
               {(
                 [
-                  ['en', 'EN'],
-                  ['ur', 'اردو'],
                   ['ar', 'عربي'],
+                  ['ur', 'اردو'],
+                  ['en', 'EN'],
                 ] as [Language, string][]
-              ).map(([code, lbl]) => (
-                <button
-                  key={code}
-                  onClick={() => onUpdatePrefs({ language: code })}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-                    prefs.language === code ? 'bg-emerald-700 text-white' : ''
-                  }`}
-                >
-                  {lbl}
-                </button>
-              ))}
+              ).map(([code, lbl]) => {
+                const active = prefs.language === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => onUpdatePrefs({ language: code })}
+                    className={`flex-1 min-h-[48px] px-2 rounded-xl text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'craft-tile-active text-[#163026] dark:text-[#E8CE8E]'
+                        : 'text-[#43574E] dark:text-[#B8B3A6] hover:text-[#163026] dark:hover:text-[#EFECE4]'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#546B62] dark:text-[#93B0A4]">
+          {/* Theme / Appearance Segmented Control */}
+          <div className="space-y-2.5">
+            <label className="block text-sm font-semibold text-[#163026] dark:text-[#EFECE4]">
               {t.settings.theme}
             </label>
-            <div className="flex gap-1 p-1 rounded-xl bg-[#EBF1EE] dark:bg-[#122925]">
+            <div className="craft-tray flex gap-1.5 p-1.5 rounded-2xl">
               <button
+                type="button"
                 onClick={() => onUpdatePrefs({ theme: 'light' })}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-                  prefs.theme === 'light' ? 'bg-white text-[#0F241D] shadow-sm' : ''
+                className={`flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  prefs.theme === 'light'
+                    ? 'craft-tile-active text-[#163026]'
+                    : 'text-[#43574E] dark:text-[#B8B3A6] hover:text-[#163026] dark:hover:text-[#EFECE4]'
                 }`}
               >
-                <Sun className="w-3.5 h-3.5" />
+                <Sun className="w-4 h-4 shrink-0 text-[#A6833A]" />
                 <span>{t.common.lightMode}</span>
               </button>
               <button
+                type="button"
                 onClick={() => onUpdatePrefs({ theme: 'dark' })}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-                  prefs.theme === 'dark' ? 'bg-emerald-700 text-white' : ''
+                className={`flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-3 rounded-xl text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  prefs.theme === 'dark'
+                    ? 'craft-tile-active text-[#E8CE8E]'
+                    : 'text-[#43574E] dark:text-[#B8B3A6] hover:text-[#163026] dark:hover:text-[#EFECE4]'
                 }`}
               >
-                <Moon className="w-3.5 h-3.5" />
+                <Moon className="w-4 h-4 shrink-0" />
                 <span>{t.common.darkMode}</span>
               </button>
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#546B62] dark:text-[#93B0A4]">
+          {/* Primary Fiqh / Madhab Dropdown */}
+          <div className="space-y-2.5">
+            <label
+              htmlFor="madhab-select"
+              className="block text-sm font-semibold text-[#163026] dark:text-[#EFECE4]"
+            >
               {t.settings.primaryFiqh}
             </label>
-            <select
-              value={prefs.madhab}
-              onChange={(e) => onUpdatePrefs({ madhab: e.target.value as Madhab })}
-              className="w-full rounded-xl bg-[#F4F7F5] dark:bg-[#112622] px-3 py-2.5 text-xs font-semibold"
-            >
-              <option value="Hanafi">Hanafi / حنفی</option>
-              <option value="Shafi">Shafi‘i / شافعی</option>
-              <option value="Maliki">Maliki / مالکی</option>
-              <option value="Hanbali">Hanbali / حنبلی</option>
-            </select>
+            <div className="relative">
+              <select
+                id="madhab-select"
+                value={prefs.madhab}
+                onChange={(e) => onUpdatePrefs({ madhab: e.target.value as Madhab })}
+                className={`w-full min-h-[58px] appearance-none rounded-2xl bg-[#F2EDE2] dark:bg-[#11201A] border border-[#163026]/16 dark:border-[#C9A75A]/24 text-sm font-bold text-[#163026] dark:text-[#EFECE4] focus:outline-none focus:ring-2 focus:ring-[#A6833A]/45 cursor-pointer ${
+                  isRtl ? 'pr-4 pl-10 text-right' : 'pl-4 pr-10 text-left'
+                }`}
+              >
+                <option value="Hanafi">حنفی · Hanafi</option>
+                <option value="Shafi">شافعی · Shafi‘i</option>
+                <option value="Maliki">مالکی · Maliki</option>
+                <option value="Hanbali">حنبلی · Hanbali</option>
+              </select>
+              <ChevronDown
+                className={`w-4 h-4 text-[#A6833A] dark:text-[#C9A75A] pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+                  isRtl ? 'left-3.5' : 'right-3.5'
+                }`}
+              />
+            </div>
           </div>
         </div>
 
-        {/* Editable Hijri Date Row */}
-        <div className="pt-4 border-t border-emerald-900/10 dark:border-[#C89B3C]/12 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold text-[#0F241D] dark:text-white">
+        {/* Editable Hijri Date Stepper */}
+        <div className="pt-5 border-t border-[#163026]/10 dark:border-[#C9A75A]/16 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <p className="text-sm sm:text-[15px] font-bold text-[#163026] dark:text-[#EFECE4]">
               {prefs.language === 'ur'
                 ? 'ہجری تاریخ ایڈجسٹ کریں'
                 : prefs.language === 'ar'
                   ? 'تعديل التاريخ الهجري'
                   : 'Adjust Hijri Date'}
             </p>
-            <p className="text-xs text-emerald-700 dark:text-[#F3D587] mt-0.5">
+            <p className="text-sm font-semibold text-[#8C6825] dark:text-[#E6CC8A]">
               {getDisplayHijriDate(prefs)}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="craft-tray inline-flex items-center gap-1.5 p-1.5 rounded-2xl" dir="ltr">
             <button
               type="button"
+              aria-label="Decrease Hijri date by 1 day"
               onClick={() =>
                 onUpdatePrefs({
                   hijriOffset: Math.max(-5, prefs.hijriOffset - 1),
@@ -193,15 +320,16 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
                   customHijriYear: null,
                 })
               }
-              className="w-9 h-9 rounded-xl bg-[#F4F7F5] dark:bg-[#112622] border border-emerald-900/15 font-bold cursor-pointer"
+              className="w-12 h-12 rounded-xl craft-tile-active text-[#163026] dark:text-[#EFECE4] text-xl font-bold inline-flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
             >
               −
             </button>
-            <span dir="ltr" className="font-mono-num text-xs font-bold w-12 text-center">
+            <span className="font-mono-num text-sm font-bold text-[#163026] dark:text-[#EFECE4] w-16 text-center">
               {prefs.hijriOffset > 0 ? `+${prefs.hijriOffset}` : prefs.hijriOffset} d
             </span>
             <button
               type="button"
+              aria-label="Increase Hijri date by 1 day"
               onClick={() =>
                 onUpdatePrefs({
                   hijriOffset: Math.min(5, prefs.hijriOffset + 1),
@@ -210,58 +338,62 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
                   customHijriYear: null,
                 })
               }
-              className="w-9 h-9 rounded-xl bg-[#F4F7F5] dark:bg-[#112622] border border-emerald-900/15 font-bold cursor-pointer"
+              className="w-12 h-12 rounded-xl craft-tile-active text-[#163026] dark:text-[#EFECE4] text-xl font-bold inline-flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
             >
               +
             </button>
           </div>
         </div>
 
-        <div className="pt-4 border-t border-emerald-900/10 dark:border-[#C89B3C]/12">
-          <h3 className="text-sm font-bold text-[#0F241D] dark:text-white mb-3">
+        {/* Dashboard Widgets with Spacious Tactile Switches */}
+        <div className="pt-5 border-t border-[#163026]/10 dark:border-[#C9A75A]/16 space-y-3.5">
+          <h3 className="text-base font-bold text-[#163026] dark:text-[#EFECE4]">
             {t.settings.widgetsTitle}
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {widgetLabels.map((w) => (
-              <label key={w.key} className="flex items-center gap-2.5 cursor-pointer py-1">
-                <input
-                  type="checkbox"
-                  checked={prefs.widgets[w.key]}
-                  onChange={() => toggleWidget(w.key)}
-                />
-                <span className="text-xs text-[#223B32] dark:text-[#CFE0D9]">{w.label}</span>
-              </label>
+              <TactileSwitch
+                key={w.key}
+                checked={prefs.widgets[w.key]}
+                onChange={() => toggleWidget(w.key)}
+                label={w.label}
+                preview={w.preview}
+              />
             ))}
           </div>
         </div>
 
-        <div className="pt-4 border-t border-emerald-900/10 dark:border-[#C89B3C]/12 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-[#546B62] dark:text-[#93B0A4] max-w-md leading-relaxed">
+        {/* Storage Privacy & Reset */}
+        <div className="pt-5 border-t border-[#163026]/10 dark:border-[#C9A75A]/16 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-xs sm:text-sm text-[#43574E] dark:text-[#B8B3A6] max-w-lg leading-relaxed">
             {t.settings.localStorageNote}
           </p>
           {!confirmReset ? (
             <button
+              type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 cursor-pointer"
+              className="min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-700/25 dark:border-rose-400/25 bg-rose-500/8 text-sm font-semibold text-rose-800 dark:text-rose-200 hover:bg-rose-500/15 cursor-pointer transition-colors"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4 shrink-0" />
               <span>{t.settings.clearData}</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
+                type="button"
                 onClick={() => {
                   clearAllAppStorage();
                   onResetApp();
                   setConfirmReset(false);
                 }}
-                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs cursor-pointer"
+                className="min-h-[48px] px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-sm font-semibold cursor-pointer"
               >
                 {t.settings.confirmErase}
               </button>
               <button
+                type="button"
                 onClick={() => setConfirmReset(false)}
-                className="px-3 py-1.5 rounded-lg bg-[#EBF1EE] dark:bg-[#132A26] text-xs cursor-pointer"
+                className="min-h-[48px] px-4 py-2.5 rounded-xl craft-stone text-sm font-semibold text-[#163026] dark:text-[#EFECE4] cursor-pointer"
               >
                 {t.common.cancel}
               </button>
@@ -271,16 +403,16 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
       </section>
 
       {/* Font Studio (Urdu, Arabic, English) */}
-      <section className="rounded-3xl bg-white dark:bg-[#0C1D1A] border border-emerald-900/10 dark:border-[#C89B3C]/15 p-5 space-y-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <LedIconBadge size="sm" delaySec={1.5}>
-            <Type className="w-4 h-4" />
-          </LedIconBadge>
-          <div>
-            <h3 className="text-base font-bold text-[#0F241D] dark:text-white">
+      <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-7">
+        <div className="flex items-start gap-4">
+          <CraftIconBadge size="md" solid>
+            <Type className="w-5 h-5" />
+          </CraftIconBadge>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg font-bold text-[#163026] dark:text-[#EFECE4] leading-snug">
               {t.settings.fontStudioTitle}
             </h3>
-            <p className="text-xs text-[#546B62] dark:text-[#93B0A4]">
+            <p className="mt-1 text-xs sm:text-sm text-[#43574E] dark:text-[#B8B3A6] leading-relaxed">
               {t.settings.fontStudioSubtitle}
             </p>
           </div>
@@ -294,6 +426,8 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
           onSelect={(id) => onUpdatePrefs({ urduFont: id })}
         />
 
+        <ArchMotifDivider />
+
         <FontPickerGrid
           title={t.settings.arabicFontLabel}
           options={ARABIC_FONTS}
@@ -301,6 +435,8 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
           rtl
           onSelect={(id) => onUpdatePrefs({ arabicFont: id })}
         />
+
+        <ArchMotifDivider />
 
         <FontPickerGrid
           title={t.settings.englishFontLabel}
@@ -310,29 +446,78 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
         />
       </section>
 
+      {/* Makkah & Madinah Photography Collection */}
+      <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-lg font-bold text-[#163026] dark:text-[#EFECE4] leading-snug">
+            {galleryHeading}
+          </h3>
+          <p className="text-xs sm:text-sm text-[#43574E] dark:text-[#B8B3A6] leading-relaxed">
+            {gallerySub}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {HARAMAIN_PHOTOS.slice(0, 4).map((photo) => {
+            const title =
+              prefs.language === 'ur' ? photo.ur : prefs.language === 'ar' ? photo.ar : photo.en;
+            const subtitle =
+              prefs.language === 'ur'
+                ? photo.subtitleUr
+                : prefs.language === 'ar'
+                  ? photo.subtitleAr
+                  : photo.subtitleEn;
+            const failed = Boolean(failedGallery[photo.id]);
+            return (
+              <figure
+                key={photo.id}
+                className="relative rounded-2xl overflow-hidden bg-[#14251F] aspect-[4/3] border border-[#A6833A]/30 shadow-sm"
+              >
+                {!failed && (
+                  <img
+                    src={photo.src}
+                    alt={photo.en}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setFailedGallery((prev) => ({ ...prev, [photo.id]: true }))
+                    }
+                    className="w-full h-full object-cover"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1612]/90 via-[#0B1612]/25 to-transparent" />
+                <figcaption className="absolute inset-x-0 bottom-0 p-2.5 text-[#FFFDF8]">
+                  <p className="text-xs font-bold leading-snug line-clamp-1">{title}</p>
+                  <p className="text-[10.5px] text-[#E6DFCF] line-clamp-1 mt-0.5">{subtitle}</p>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Offline Mode & Core Quran Pack */}
       <OfflinePackSection language={prefs.language} />
 
       {/* External API & Licensed Fonts Transparency */}
-      <section className="rounded-3xl bg-white dark:bg-[#0C1D1A] border border-emerald-900/10 dark:border-[#C89B3C]/15 p-5 space-y-2 text-xs text-[#395047] dark:text-[#B9CEC5] leading-relaxed">
-        <h3 className="text-sm font-bold text-[#0F241D] dark:text-white mb-1">
+      <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-2.5 text-xs sm:text-sm text-[#43574E] dark:text-[#C4BFB2] leading-relaxed">
+        <h3 className="text-base font-bold text-[#163026] dark:text-[#EFECE4] mb-1">
           {prefs.language === 'ur'
             ? 'آف لائن فونٹس اور خدمات'
             : prefs.language === 'ar'
               ? 'الخطوط المدمجة والخدمات'
               : 'Bundled Offline Fonts & Services'}
         </h3>
-        <p>• <strong>Urdu Offline Fonts (Licensed):</strong> Mehr Nastaliq Web (CC BY-SA 4.0 — Mehr Type &amp; CSaLT ITU Lahore, Nasrullah Mehr), Nafees Nastaleeq (CLE/CRULP Lahore), Noto Nastaliq Urdu, Gulzar, Noto Naskh Arabic (SIL OFL 1.1).</p>
-        <p>• <strong>Note on Jameel Noori Nastaleeq:</strong> Jameel Noori Nastaleeq is proprietary and cannot be legally redistributed inside this app. Authentic licensed Nastaliq fonts (Mehr Nastaliq Web, Nafees Nastaleeq, Noto Nastaliq Urdu &amp; Gulzar) are bundled locally for full offline use.</p>
-        <p>• <strong>Arabic &amp; Quran Offline Fonts (SIL OFL 1.1):</strong> Amiri, Scheherazade New, Noto Naskh Arabic.</p>
-        <p>• <strong>English Offline Fonts (SIL OFL 1.1):</strong> Plus Jakarta Sans, Inter.</p>
-        <p>• <strong>APIs:</strong> Aladhan (prayer times), AlQuran Cloud (Quran &amp; audio), Overpass OSM (mosques), server-side AI endpoint.</p>
-        <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Urdu Offline Fonts (Licensed):</strong> Mehr Nastaliq Web (CC BY-SA 4.0 — Mehr Type &amp; CSaLT ITU Lahore, Nasrullah Mehr), Nafees Nastaleeq (CLE/CRULP Lahore), Noto Nastaliq Urdu, Gulzar, Noto Naskh Arabic (SIL OFL 1.1).</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Note on Jameel Noori Nastaleeq:</strong> Jameel Noori Nastaleeq is proprietary and cannot be legally redistributed inside this app. Authentic licensed Nastaliq fonts (Mehr Nastaliq Web, Nafees Nastaleeq, Noto Nastaliq Urdu &amp; Gulzar) are bundled locally for full offline use.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Arabic &amp; Quran Offline Fonts (SIL OFL 1.1):</strong> Amiri, Scheherazade New, Noto Naskh Arabic.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">English Offline Fonts (SIL OFL 1.1):</strong> Plus Jakarta Sans, Inter.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">APIs:</strong> Aladhan (prayer times), AlQuran Cloud (Quran &amp; audio), Overpass OSM (mosques), server-side AI endpoint.</p>
+        <div className="pt-3 flex flex-wrap items-center gap-5 text-xs sm:text-sm font-semibold">
           <a
             href="/privacy.html"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-emerald-700 dark:text-[#F3D587] hover:underline"
+            className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline"
           >
             {prefs.language === 'ur'
               ? 'پرائیویسی پالیسی'
@@ -344,7 +529,7 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
             href="/terms.html"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-emerald-700 dark:text-[#F3D587] hover:underline"
+            className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline"
           >
             {prefs.language === 'ur'
               ? 'شرائطِ استعمال'
@@ -352,26 +537,38 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
                 ? 'شروط الاستخدام'
                 : 'Terms of Service'}
           </a>
-          <span dir="ltr" className="font-mono-num text-[#546B62] dark:text-[#93B0A4]">
+          <span dir="ltr" className="font-mono-num text-[#5A6D64] dark:text-[#9DA69E]">
             ai.islamicworld.app · v1.0.0 (1)
           </span>
         </div>
       </section>
 
       {/* Developer Credits (Strictly here — never as a watermark) */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#07332C] to-[#0B2538] text-white p-6 md:p-8 islamic-pattern-subtle">
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-          <BrandEmblem size={68} className="rounded-2xl shadow-lg" />
-          <div className="space-y-1">
-            <h3 className="text-xl font-bold">Islamic World AI</h3>
-            <p className="font-arabic text-xl text-[#F3D587]">عالمِ اسلام AI</p>
-            <div className="pt-3 text-sm text-emerald-50/90 space-y-0.5">
-              <p className="text-xs uppercase tracking-wider text-[#F3D587]">
+      <section className="relative rounded-3xl overflow-hidden bg-[#0E1B16] text-[#EFECE4] p-6 sm:p-8 border border-[#A6833A]/40 shadow-md">
+        {!creditsErr && (
+          <img
+            src={CREDITS_BACKDROP_PHOTO}
+            alt="Masjid al-Haram colonnades"
+            referrerPolicy="no-referrer"
+            onError={() => setCreditsErr(true)}
+            className="absolute inset-0 w-full h-full object-cover opacity-35"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0E1B16]/94 via-[#0E1B16]/82 to-[#132922]/74 islamic-pattern-subtle" />
+
+        <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-start">
+          <BrandEmblem size={74} className="rounded-2xl shadow-xl border-2 border-[#C9A75A]/50" />
+          <div className="space-y-1.5 flex-1">
+            <h3 className="text-xl sm:text-2xl font-bold text-[#FFFDF8]">Islamic World AI</h3>
+            <p className="font-arabic text-xl text-[#E8CE8E]">عالمِ اسلام AI</p>
+            <ArchMotifDivider className="max-w-xs mx-auto sm:mx-0 my-3" />
+            <div className="text-sm text-[#DED9CB] space-y-1">
+              <p className="text-xs tracking-wider text-[#E8CE8E] font-semibold">
                 {t.settings.developerHeading}
               </p>
-              <p className="font-urdu text-lg">عبدالرحمن دیروی</p>
-              <p className="font-semibold">Abdur Rahman Deirvi</p>
-              <p className="text-xs text-emerald-100/80">App Developer & Web Designer</p>
+              <p className="font-urdu text-lg text-[#FFFDF8]">عبدالرحمن دیروی</p>
+              <p className="font-semibold text-[#FFFDF8]">Abdur Rahman Deirvi</p>
+              <p className="text-xs text-[#C4BFB2]">App Developer &amp; Web Designer</p>
             </div>
           </div>
         </div>
@@ -472,11 +669,11 @@ const OfflinePackSection: React.FC<{ language: Language }> = ({ language }) => {
   };
 
   return (
-    <section className="rounded-3xl bg-white dark:bg-[#0C1D1A] border border-emerald-900/10 dark:border-[#C89B3C]/15 p-5 space-y-3 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-bold text-[#0F241D] dark:text-white flex items-center gap-2">
-            {swReady && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+    <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 className="text-base font-bold text-[#163026] dark:text-[#EFECE4] flex items-center gap-2">
+            {swReady && <CheckCircle2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#C9A75A] shrink-0" />}
             <span>
               {language === 'ur'
                 ? 'آف لائن موڈ اور قرآن پیک'
@@ -485,7 +682,7 @@ const OfflinePackSection: React.FC<{ language: Language }> = ({ language }) => {
                   : 'Offline Mode & Core Quran Pack'}
             </span>
           </h3>
-          <p className="mt-1 text-xs text-[#546B62] dark:text-[#93B0A4]">
+          <p className="text-xs sm:text-sm text-[#43574E] dark:text-[#B8B3A6] leading-relaxed">
             {isNativeAndroidApp()
               ? language === 'ur'
                 ? 'آف لائن موڈ فعال ہے — فونٹس، تصاویر، اذکار، قضا، تسبیح اور محفوظ شدہ سورتیں انٹرنیٹ کے بغیر چلیں گی۔'
@@ -505,11 +702,12 @@ const OfflinePackSection: React.FC<{ language: Language }> = ({ language }) => {
         </div>
 
         <button
+          type="button"
           onClick={() => void downloadCoreSurahs()}
           disabled={downloading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+          className="min-h-[48px] inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#1B4D3E] hover:bg-[#143d31] dark:bg-[#26634f] dark:hover:bg-[#2e755e] border border-[#A6833A]/45 disabled:opacity-50 text-[#FAF4E4] text-sm font-semibold cursor-pointer whitespace-nowrap transition-colors"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-4 h-4 shrink-0" />
           <span>
             {downloading
               ? `${progress}...`
@@ -522,7 +720,7 @@ const OfflinePackSection: React.FC<{ language: Language }> = ({ language }) => {
         </button>
       </div>
       {(progress || savedCount > 0) && (
-        <p className="text-xs text-emerald-700 dark:text-[#F3D587]">
+        <p className="text-xs sm:text-sm font-medium text-[#1B4D3E] dark:text-[#E6CC8A]">
           {progress || `${savedCount} core Surahs cached.`}
         </p>
       )}

@@ -684,18 +684,18 @@ export const IslamicAIChat: React.FC<Props> = ({
             if (e.target === e.currentTarget) setShowSidebarPanel(false);
           }}
         >
-          <div className="w-[86vw] max-w-sm h-full flex flex-col bg-white dark:bg-[#0C1D1A] shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-emerald-900/10 dark:border-[#C89B3C]/15 flex items-center justify-between gap-2.5">
+          <div className="w-[86vw] max-w-sm h-full flex flex-col bg-[#FFFDF8] dark:bg-[#12221C] border-e border-[#A6833A]/25 shadow-2xl overflow-hidden">
+            <div className="p-4 border-b border-[#163026]/10 dark:border-[#C9A75A]/18 flex items-center justify-between gap-2.5">
               <button
                 onClick={createNewChat}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white text-base font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#1B4D3E] hover:bg-[#143d31] dark:bg-[#26634f] dark:hover:bg-[#2e755e] border border-[#A6833A]/45 text-[#FAF4E4] text-base font-semibold transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-5 h-5 shrink-0" />
                 <span>{t.ai.newChat}</span>
               </button>
               <button
                 onClick={() => setShowSidebarPanel(false)}
-                className="p-2.5 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/30 cursor-pointer"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-xl craft-stone text-[#163026] dark:text-[#EFECE4] cursor-pointer"
                 aria-label={t.common.close}
               >
                 <X className="w-5 h-5" />
@@ -793,29 +793,29 @@ export const IslamicAIChat: React.FC<Props> = ({
       )}
 
       {/* Main Full-Width Chat Canvas */}
-      <section className="flex-1 flex flex-col rounded-3xl bg-white dark:bg-[#0C1D1A] border border-emerald-900/10 dark:border-[#C89B3C]/15 overflow-hidden min-w-0">
+      <section className="flex-1 flex flex-col rounded-3xl craft-paper overflow-hidden min-w-0">
         {/* Compact Chat Controls Toolbar */}
-        <div className="px-4 py-3.5 border-b border-emerald-900/10 dark:border-[#C89B3C]/15 flex flex-wrap items-center justify-between gap-2.5 bg-[#F9FBFA] dark:bg-[#0A1916]">
+        <div className="px-4 py-3.5 border-b border-[#163026]/10 dark:border-[#C9A75A]/18 flex flex-wrap items-center justify-between gap-2.5 bg-[#F2EDE2]/75 dark:bg-[#11201A]">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setShowSidebarPanel(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#EBF1EE] dark:bg-[#122925] border border-emerald-900/12 dark:border-[#C89B3C]/20 px-3 py-2 text-xs font-semibold cursor-pointer"
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl craft-tile-active px-3.5 py-2 text-xs font-bold text-[#163026] dark:text-[#EFECE4] cursor-pointer"
               aria-label={t.ai.history}
             >
-              <History className="w-4 h-4" />
+              <History className="w-4 h-4 text-[#A6833A] dark:text-[#C9A75A]" />
               <span>{t.ai.history}</span>
             </button>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#0F241D] dark:text-white truncate">
+              <h2 className="text-base font-bold text-[#163026] dark:text-[#FFFDF8] truncate">
                 {t.ai.title}
               </h2>
-              <p className="text-xs text-[#546B62] dark:text-[#93B0A4] truncate">
+              <p className="text-xs text-[#43574E] dark:text-[#B8B3A6] truncate">
                 {madhab} · {t.ai.modes[mode]}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#EBF1EE] dark:bg-[#122925]">
+          <div className="flex items-center gap-1 p-1 rounded-xl craft-tray">
             {(
               [
                 ['en', 'EN'],
@@ -826,10 +826,10 @@ export const IslamicAIChat: React.FC<Props> = ({
               <button
                 key={code}
                 onClick={() => setChatLang(code)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   chatLang === code
-                    ? 'bg-emerald-700 text-white shadow-sm'
-                    : 'text-[#395047] dark:text-[#A9C2B8] hover:text-[#0F241D] dark:hover:text-white'
+                    ? 'craft-tile-active text-[#163026] dark:text-[#E8CE8E]'
+                    : 'text-[#43574E] dark:text-[#B8B3A6] hover:text-[#163026] dark:hover:text-[#EFECE4]'
                 }`}
               >
                 {label}
@@ -839,15 +839,15 @@ export const IslamicAIChat: React.FC<Props> = ({
         </div>
 
         {/* Mode selector strip */}
-        <div className="px-4 py-2 border-b border-emerald-900/8 dark:border-[#C89B3C]/10 overflow-x-auto flex items-center gap-1.5">
+        <div className="px-4 py-2.5 border-b border-[#163026]/8 dark:border-[#C9A75A]/12 overflow-x-auto no-scrollbar flex items-center gap-1.5">
           {MODE_KEYS.map((mk) => (
             <button
               key={mk}
               onClick={() => setMode(mk)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
                 mode === mk
-                  ? 'bg-emerald-700/15 dark:bg-[#C89B3C]/20 text-emerald-900 dark:text-[#F0D384]'
-                  : 'text-[#4E655C] dark:text-[#91AEA2] hover:bg-emerald-50 dark:hover:bg-emerald-900/20'
+                  ? 'bg-[#EFE8D5] dark:bg-[#1E352C] border-[#A6833A]/45 dark:border-[#C9A75A]/45 text-[#163026] dark:text-[#E8CE8E]'
+                  : 'border-transparent text-[#43574E] dark:text-[#B8B3A6] hover:bg-[#EFEAE0] dark:hover:bg-[#192D25]'
               }`}
             >
               {t.ai.modes[mk]}
@@ -867,7 +867,7 @@ export const IslamicAIChat: React.FC<Props> = ({
                 {t.ai.disclaimer}
               </p>
 
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-start">
                 {QUICK_PROMPTS[chatLang].map((qp, i) => (
                   <button
                     key={i}
@@ -876,12 +876,12 @@ export const IslamicAIChat: React.FC<Props> = ({
                       void sendMessage(qp.text, qp.mode);
                     }}
                     dir={chatLang === 'en' ? 'ltr' : 'rtl'}
-                    className="rounded-xl p-3.5 bg-[#F4F7F5] dark:bg-[#112622] hover:bg-emerald-50 dark:hover:bg-emerald-900/30 border border-emerald-900/8 dark:border-[#C89B3C]/12 transition-colors cursor-pointer"
+                    className="rounded-2xl p-4 craft-stone hover:border-[#A6833A]/45 transition-colors cursor-pointer"
                   >
-                    <p className="text-xs font-medium text-emerald-800 dark:text-[#E5C267]">
+                    <p className="text-xs font-bold text-[#1B4D3E] dark:text-[#E6CC8A]">
                       {qp.label}
                     </p>
-                    <p className="mt-1 text-xs text-[#4C645B] dark:text-[#9CB7AC] line-clamp-2">
+                    <p className="mt-1.5 text-xs text-[#43574E] dark:text-[#B8B3A6] line-clamp-2 leading-relaxed">
                       {qp.text}
                     </p>
                   </button>
@@ -897,8 +897,8 @@ export const IslamicAIChat: React.FC<Props> = ({
                 <div
                   className={`max-w-[92%] md:max-w-[82%] rounded-2xl px-4 py-3.5 ${
                     msg.role === 'user'
-                      ? 'bg-emerald-700 text-white'
-                      : 'bg-[#F4F7F5] dark:bg-[#112622] text-[#172F27] dark:text-[#E6F1EC] border border-emerald-900/8 dark:border-[#C89B3C]/12'
+                      ? 'bg-[#1B4D3E] dark:bg-[#26634f] border border-[#A6833A]/40 text-[#FAF4E4]'
+                      : 'craft-stone text-[#163026] dark:text-[#EFECE4]'
                   }`}
                 >
                   {msg.role === 'user' ? (
@@ -1121,7 +1121,7 @@ export const IslamicAIChat: React.FC<Props> = ({
         </div>
 
         {/* Composer */}
-        <div className="p-3.5 sm:p-4 border-t border-emerald-900/10 dark:border-[#C89B3C]/15 bg-[#F9FBFA] dark:bg-[#0A1916]">
+        <div className="p-3.5 sm:p-4 border-t border-[#163026]/10 dark:border-[#C9A75A]/18 bg-[#F2EDE2]/75 dark:bg-[#11201A]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1137,8 +1137,8 @@ export const IslamicAIChat: React.FC<Props> = ({
               aria-label={listening ? t.ai.voiceStop : t.ai.voiceStart}
               className={`min-h-[52px] min-w-[52px] inline-flex items-center justify-center rounded-2xl transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
                 listening
-                  ? 'bg-rose-600 text-white animate-pulse'
-                  : 'bg-[#EBF1EE] dark:bg-[#132A26] text-[#284239] dark:text-[#B9D0C6] hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                  ? 'bg-rose-700 text-white'
+                  : 'craft-tile-active text-[#163026] dark:text-[#E6CC8A] hover:border-[#A6833A]'
               }`}
             >
               {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -1156,19 +1156,19 @@ export const IslamicAIChat: React.FC<Props> = ({
               dir={chatLang === 'en' ? 'ltr' : 'rtl'}
               rows={1}
               placeholder={t.ai.placeholder}
-              className="flex-1 min-h-[52px] max-h-36 resize-none rounded-2xl bg-white dark:bg-[#0F2420] border border-emerald-900/15 dark:border-[#C89B3C]/20 px-4 py-3 text-base text-[#0F241D] dark:text-white placeholder:text-[#6B8279] focus:outline-none focus:ring-2 focus:ring-emerald-600/40"
+              className="flex-1 min-h-[52px] max-h-36 resize-none rounded-2xl bg-[#FFFDF8] dark:bg-[#0E1B16] border border-[#163026]/18 dark:border-[#C9A75A]/24 px-4 py-3 text-base text-[#163026] dark:text-[#EFECE4] placeholder:text-[#5A6D64] dark:placeholder:text-[#8E9690] focus:outline-none focus:ring-2 focus:ring-[#A6833A]/45"
             />
 
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="min-h-[52px] min-w-[52px] inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-45 disabled:cursor-not-allowed text-white px-5 text-base font-semibold transition-colors shrink-0 cursor-pointer"
+              className="min-h-[52px] min-w-[52px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1B4D3E] hover:bg-[#143d31] dark:bg-[#26634f] dark:hover:bg-[#2e755e] border border-[#A6833A]/45 disabled:opacity-45 disabled:cursor-not-allowed text-[#FAF4E4] px-5 text-base font-semibold transition-colors shrink-0 cursor-pointer"
             >
               <Send className="w-5 h-5 shrink-0" />
               <span className="hidden sm:inline">{t.ai.send}</span>
             </button>
           </form>
-          <p className="mt-2.5 text-xs text-[#5B736A] dark:text-[#86A397] text-center">
+          <p className="mt-2.5 text-xs text-[#5A6D64] dark:text-[#9DA69E] text-center">
             {t.ai.disclaimer}
           </p>
         </div>

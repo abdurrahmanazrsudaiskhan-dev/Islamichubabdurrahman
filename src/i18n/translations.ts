@@ -388,9 +388,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     settings: {
       title: 'سیٹنگز، فونٹس اور تعارف',
-      subtitle: 'زبان، اردو / عربی / انگلش فونٹس، تھیم، فقہ اور آف لائن سیٹنگز منتخب کریں۔',
+      subtitle: 'زبان، اردو، عربی اور انگلش فونٹس، تھیم اور فقہ کی ترتیب منتخب کریں۔',
       appLanguage: 'ایپ کی زبان',
-      theme: 'تھیم',
+      theme: 'تھیم / ظاہری انداز',
       primaryFiqh: 'بنیادی فقہ',
       fontStudioTitle: 'فونٹ اسٹوڈیو (اردو، عربی اور انگلش)',
       fontStudioSubtitle: 'ہر زبان کے لیے اپنا پسندیدہ فونٹ منتخب کریں — پوری ایپ فوراً اسی فونٹ میں بدل جائے گی۔',
@@ -400,7 +400,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       widgetsTitle: 'ڈیش بورڈ کے حصے',
       widgetLabels: {
         showHeroPrayer: 'نماز کاؤنٹ ڈاؤن اور مکہ مدینہ تصاویر',
-        showWorshipSummary: 'روزمرہ نماز دائرہ ٹریکر',
+        showWorshipSummary: 'روزمرہ نماز ٹریکر',
         showNaflTimes: 'تہجد اور نوافل کے اوقات',
         showDailyVerse: 'آج کی قرآنی آیت',
         showDailyHadith: 'آج کی حدیث شریف',
