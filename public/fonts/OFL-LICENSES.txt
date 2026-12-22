@@ -1,0 +1,35 @@
+Islamic World AI — Bundled Offline Fonts & Licenses
+=====================================================
+
+All font files in this directory are legally licensed and bundled locally
+for crisp, reliable offline rendering in both web browsers and the Android APK.
+
+1. Mehr Nastaliq Web v2.00 (Default Urdu Nastaliq)
+   - Files: mehr-nastaliq-web.woff, mehr-nastaliq-web.ttf
+   - Creators: Muhammad Zeeshan Nasar, following the calligraphy of Nasrullah Mehr
+   - Developed by: Mehr Type & Center for Speech and Language Technologies (CSaLT),
+     Information Technology University (ITU), Lahore, Pakistan
+   - License: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)
+     https://creativecommons.org/licenses/by-sa/4.0/
+
+2. Nafees Nastaleeq v1.02 (Urdu Nastaliq)
+   - File: nafees-nastaleeq.ttf
+   - Source: Official release from Center for Language Engineering (CLE, formerly CRULP),
+     Lahore, Pakistan (https://www.cle.org.pk/)
+   - License: Free to use and redistribute electronically under CLE/CRULP license terms
+     with attribution and without modifying/renaming under the reserved "Nafees"/"CRULP" name.
+
+3. SIL Open Font License 1.1 Fonts (https://openfontlicense.org/)
+   - Noto Nastaliq Urdu (variable 400-700) — Copyright Google LLC
+   - Gulzar (400) — Copyright The Gulzar Project Authors
+   - Noto Naskh Arabic (variable 400-700) — Copyright Google LLC
+   - Amiri (400, 700) — Copyright Khaled Hosny / The Amiri Project Authors
+   - Scheherazade New (400, 700) — Copyright SIL International
+   - Plus Jakarta Sans (variable 400-700) — Copyright Tokotype / Plus Jakarta Sans Project Authors
+   - Inter (variable 400-700) — Copyright Rasmus Andersson / The Inter Project Authors
+
+Note on Jameel Noori Nastaleeq:
+Jameel Noori Nastaleeq is proprietary software and is not distributed under an
+open-source redistribution license. To comply with copyright law and Google Play
+Developer Policies, this app bundles Mehr Nastaliq Web, Nafees Nastaleeq,
+Noto Nastaliq Urdu, and Gulzar offline instead.

@@ -10,6 +10,7 @@ import {
 } from '../../lib/fonts';
 import { getDisplayHijriDate } from '../../lib/prayerUtils';
 import { TRANSLATIONS } from '../../i18n/translations';
+import { isNativeAndroidApp } from '../../lib/apiBase';
 import {
   BrandEmblem,
   LedIconBadge,
@@ -312,41 +313,20 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
       {/* Offline Mode & Core Quran Pack */}
       <OfflinePackSection language={prefs.language} />
 
-      {/* Android App & APK Guide */}
-      <section className="rounded-3xl bg-white dark:bg-[#0C1D1A] border border-emerald-900/10 dark:border-[#C89B3C]/15 p-5 space-y-3 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-[#0F241D] dark:text-white">
-              {prefs.language === 'ur'
-                ? 'اینڈرائیڈ ایپ'
-                : prefs.language === 'ar'
-                  ? 'تطبيق أندرويد'
-                  : 'Android App'}
-            </h3>
-            <p className="text-sm text-[#395047] dark:text-[#B9CEC5] leading-relaxed">
-              {prefs.language === 'ur'
-                ? 'یہ اصل Capacitor Android ایپ ہے اور Google Play سے انسٹال/اپ ڈیٹ ہوتی ہے۔ ایپ کے اندر انسٹال پرومپٹس یا بُنیاد براؤزر ایکشن نہیں دکھائے جاتے۔'
-                : prefs.language === 'ar'
-                  ? 'هذا تطبيق Capacitor Android أصلي ويتم تثبيته وتحديثه عبر Google Play. لا تعرض الإرشادات أو نوافذ التثبيت داخل التطبيق.'
-                  : 'This is a native Capacitor Android app installed and updated through Google Play. In-app install prompts and browser install actions are disabled.'}
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* External API & Licensed Fonts Transparency */}
       <section className="rounded-3xl bg-white dark:bg-[#0C1D1A] border border-emerald-900/10 dark:border-[#C89B3C]/15 p-5 space-y-2 text-xs text-[#395047] dark:text-[#B9CEC5] leading-relaxed">
         <h3 className="text-sm font-bold text-[#0F241D] dark:text-white mb-1">
           {prefs.language === 'ur'
-            ? 'مفت سروسز اور لائسنس یافتہ فونٹس'
+            ? 'آف لائن فونٹس اور خدمات'
             : prefs.language === 'ar'
-              ? 'الخدمات المجانية والخطوط المرخّصة'
-              : 'Free-Tier Services & Licensed Fonts'}
+              ? 'الخطوط المدمجة والخدمات'
+              : 'Bundled Offline Fonts & Services'}
         </h3>
-        <p>• <strong>Urdu Font (SIL OFL):</strong> Noto Nastaliq Urdu, bundled locally for offline use.</p>
-        <p>• <strong>Arabic &amp; Quran Fonts (SIL OFL):</strong> Amiri and Scheherazade New, bundled locally for offline use.</p>
-        <p>• <strong>English Font (SIL OFL):</strong> Plus Jakarta Sans, bundled locally for offline use.</p>
-        <p>• <strong>APIs:</strong> Aladhan (prayer times), AlQuran Cloud (Quran & audio), Overpass OSM (mosques), server-side AI endpoint.</p>
+        <p>• <strong>Urdu Offline Fonts (Licensed):</strong> Mehr Nastaliq Web (CC BY-SA 4.0 — Mehr Type &amp; CSaLT ITU Lahore, Nasrullah Mehr), Nafees Nastaleeq (CLE/CRULP Lahore), Noto Nastaliq Urdu, Gulzar, Noto Naskh Arabic (SIL OFL 1.1).</p>
+        <p>• <strong>Note on Jameel Noori Nastaleeq:</strong> Jameel Noori Nastaleeq is proprietary and cannot be legally redistributed inside this app. Authentic licensed Nastaliq fonts (Mehr Nastaliq Web, Nafees Nastaleeq, Noto Nastaliq Urdu &amp; Gulzar) are bundled locally for full offline use.</p>
+        <p>• <strong>Arabic &amp; Quran Offline Fonts (SIL OFL 1.1):</strong> Amiri, Scheherazade New, Noto Naskh Arabic.</p>
+        <p>• <strong>English Offline Fonts (SIL OFL 1.1):</strong> Plus Jakarta Sans, Inter.</p>
+        <p>• <strong>APIs:</strong> Aladhan (prayer times), AlQuran Cloud (Quran &amp; audio), Overpass OSM (mosques), server-side AI endpoint.</p>
         <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
           <a
             href="/privacy.html"
@@ -403,7 +383,7 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
 const CORE_OFFLINE_SURAHS = [1, 18, 36, 55, 56, 67, 112, 113, 114];
 
 const OfflinePackSection: React.FC<{ language: Language }> = ({ language }) => {
-  const [swReady, setSwReady] = useState(false);
+  const [swReady, setSwReady] = useState(() => isNativeAndroidApp());
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<string>('');
   const [savedCount, setSavedCount] = useState<number>(() =>
@@ -411,6 +391,10 @@ const OfflinePackSection: React.FC<{ language: Language }> = ({ language }) => {
   );
 
   useEffect(() => {
+    if (isNativeAndroidApp()) {
+      setSwReady(true);
+      return;
+    }
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker
         .getRegistration('/')
@@ -502,15 +486,21 @@ const OfflinePackSection: React.FC<{ language: Language }> = ({ language }) => {
             </span>
           </h3>
           <p className="mt-1 text-xs text-[#546B62] dark:text-[#93B0A4]">
-            {swReady
+            {isNativeAndroidApp()
               ? language === 'ur'
-                ? 'آف لائن موڈ فعال ہے — مکہ مدینہ تصاویر، اذکار، قضا، تسبیح اور محفوظ شدہ سورتیں انٹرنیٹ کے بغیر چلیں گی۔'
+                ? 'آف لائن موڈ فعال ہے — فونٹس، تصاویر، اذکار، قضا، تسبیح اور محفوظ شدہ سورتیں انٹرنیٹ کے بغیر چلیں گی۔'
                 : language === 'ar'
-                  ? 'الوضع غير المتصل مفعّل — تعمل الأذكار والقضاء والمسبحة والسور المحفوظة دون إنترنت.'
-                  : 'Service Worker active — App shell, Haramain photos, Azkar, Qaza, Tasbeeh, Calculators & cached Surahs work offline.'
-              : language === 'ur'
-                ? 'انٹرنیٹ آن کر کے ایک بار ری لوڈ کریں تاکہ آف لائن موڈ محفوظ ہو جائے۔'
-                : 'Reload once online so the browser caches the app shell for offline use.'}
+                  ? 'الوضع غير المتصل مفعّل — تعمل الخطوط والأذكار والقضاء والمسبحة والسور المحفوظة دون إنترنت.'
+                  : 'Bundled on device — Offline fonts, Haramain photos, Azkar, Qaza, Tasbeeh, Calculators & cached Surahs work offline.'
+              : swReady
+                ? language === 'ur'
+                  ? 'آف لائن موڈ فعال ہے — مکہ مدینہ تصاویر، فونٹس، اذکار، قضا، تسبیح اور محفوظ شدہ سورتیں انٹرنیٹ کے بغیر چلیں گی۔'
+                  : language === 'ar'
+                    ? 'الوضع غير المتصل مفعّل — تعمل الخطوط والأذكار والقضاء والمسبحة والسور المحفوظة دون إنترنت.'
+                    : 'Offline cache active — App shell, fonts, Haramain photos, Azkar, Qaza, Tasbeeh, Calculators & cached Surahs work offline.'
+                : language === 'ur'
+                  ? 'انٹرنیٹ آن کر کے ایک بار ری لوڈ کریں تاکہ آف لائن موڈ محفوظ ہو جائے۔'
+                  : 'Reload once online so the browser caches the app shell for offline use.'}
           </p>
         </div>
 

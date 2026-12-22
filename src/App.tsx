@@ -39,6 +39,7 @@ import {
   ARABIC_FONTS,
   ENGLISH_FONTS,
   resolveFontFamily,
+  sanitizeFontId,
   URDU_FONTS,
 } from './lib/fonts';
 import {
@@ -149,6 +150,9 @@ export default function App() {
       ...DEFAULT_PREFERENCES,
       ...saved,
       language: validLang,
+      urduFont: sanitizeFontId(URDU_FONTS, saved.urduFont),
+      arabicFont: sanitizeFontId(ARABIC_FONTS, saved.arabicFont),
+      englishFont: sanitizeFontId(ENGLISH_FONTS, saved.englishFont),
       widgets: { ...DEFAULT_PREFERENCES.widgets, ...(saved.widgets && typeof saved.widgets === 'object' ? saved.widgets : {}) },
     };
   });

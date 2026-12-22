@@ -47,7 +47,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   quranDailyGoal: 20,
   quranTranslationLang: 'en',
   prayerNotifications: false,
-  urduFont: 'Noto Nastaliq Urdu',
+  urduFont: 'Mehr Nastaliq Web',
   arabicFont: 'Amiri',
   englishFont: 'Plus Jakarta Sans',
   widgets: {

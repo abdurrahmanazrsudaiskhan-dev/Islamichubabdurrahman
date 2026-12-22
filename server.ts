@@ -121,10 +121,24 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
+  // Return JSON (never Express HTML) if a client sends malformed JSON
+  app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (
+      req.originalUrl.startsWith('/api') &&
+      err instanceof SyntaxError &&
+      'status' in err &&
+      (err as { status?: number }).status === 400
+    ) {
+      res.status(400).json({ error: 'Invalid JSON request body.' });
+      return;
+    }
+    next(err);
+  });
+
   const publicDir = path.resolve(__dirname, 'public');
   const distDir = path.resolve(__dirname, 'dist');
 
-  // Strict PWA headers so Chrome always recognizes the app as installable & offline-capable
+  // Strict PWA headers so browsers recognize icons & offline metadata
   app.get('/manifest.webmanifest', (req, res) => {
     const file = fs.existsSync(path.join(distDir, 'manifest.webmanifest'))
       ? path.join(distDir, 'manifest.webmanifest')
@@ -170,21 +184,23 @@ async function startServer() {
       const allowed =
         origin.startsWith('capacitor://') ||
         origin.startsWith('ionic://') ||
-        origin.startsWith('https://localhost') ||
-        origin === 'http://localhost' ||
         origin === 'https://app.islamicworld.ai' ||
+        origin === 'https://localhost' ||
+        origin === 'http://localhost' ||
         origin === 'http://localhost:3000' ||
         origin.endsWith('.run.app');
       if (allowed) {
         res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Accept');
       }
     }
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
     }
+    res.setHeader('Cache-Control', 'no-store');
     next();
   });
 
@@ -254,16 +270,17 @@ async function startServer() {
           ? `Previous conversation context:\n${conversationLines.join('\n\n')}\n\nCurrent question:\n${parsed.message}`
           : parsed.message;
 
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-      const response = await ai.models.generateContent({
-        model,
-        contents: combinedInput,
-        config: {
-          systemInstruction,
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: combinedInput,
+        system_instruction: systemInstruction,
+        generation_config: {
+          thinking_level: 'medium',
         },
+        store: false,
       });
 
-      const reply = response.text?.trim();
+      const reply = interaction.output_text?.trim();
       if (!reply) {
         res.status(502).json({ error: 'The AI returned an empty response. Please try again.' });
         return;
@@ -271,7 +288,7 @@ async function startServer() {
 
       res.json({
         reply,
-        model,
+        model: 'gemini-helium',
         mode: parsed.mode,
         language: parsed.language,
       });
@@ -325,17 +342,18 @@ async function startServer() {
       c === 'ar' ? 'Arabic' : c === 'ur' ? 'Urdu' : c === 'en' ? 'English' : 'English';
 
     try {
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-      const response = await ai.models.generateContent({
-        model,
-        contents: `Translate the following text accurately from ${langName(fromLang)} to ${langName(toLang)}. Preserve Islamic terms, Quranic honorifics, and scholarly tone. Provide only the translation and, if helpful, a concise 1-2 line note on key Islamic terms.\n\nText:\n${text}`,
-        config: {
-          systemInstruction:
-            'You are an accurate multilingual Islamic translator (Arabic, Urdu, English). Never alter Quranic or Hadith meaning. Mark translations of Quranic verses clearly as approximate meanings.',
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: `Translate the following text accurately from ${langName(fromLang)} to ${langName(toLang)}. Preserve Islamic terms, Quranic honorifics, and scholarly tone. Provide only the translation and, if helpful, a concise 1-2 line note on key Islamic terms.\n\nText:\n${text}`,
+        system_instruction:
+          'You are an accurate multilingual Islamic translator (Arabic, Urdu, English). Never alter Quranic or Hadith meaning. Mark translations of Quranic verses clearly as approximate meanings.',
+        generation_config: {
+          thinking_level: 'low',
         },
+        store: false,
       });
 
-      const translation = response.text?.trim();
+      const translation = interaction.output_text?.trim();
       if (!translation) {
         res.status(502).json({ error: 'Empty translation returned.' });
         return;
@@ -345,6 +363,11 @@ async function startServer() {
       console.error('[/api/ai/translate] Error:', err);
       res.status(500).json({ error: 'Translation failed. Please try again.' });
     }
+  });
+
+  // Guarantee unknown /api/* endpoints always return JSON (never index.html)
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   // Production static serving vs Vite dev middleware
@@ -369,7 +392,7 @@ async function startServer() {
     app.use(vite.middlewares);
     app.use('*', async (req, res, next) => {
       if (req.originalUrl.startsWith('/api')) {
-        next();
+        res.status(404).json({ error: 'API endpoint not found.' });
         return;
       }
       try {
@@ -383,6 +406,16 @@ async function startServer() {
       }
     });
   }
+
+  // Final JSON error handler for any unexpected /api/* failure
+  app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.originalUrl.startsWith('/api')) {
+      console.error('[/api error]', err);
+      res.status(500).json({ error: 'Unexpected server error. Please try again.' });
+      return;
+    }
+    next(err);
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Islamic World AI server running on http://localhost:${PORT}`);

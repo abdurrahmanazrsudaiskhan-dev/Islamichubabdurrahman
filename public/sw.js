@@ -1,6 +1,6 @@
-const CACHE_NAME = 'islamic-world-ai-shell-v4';
-const RUNTIME_CACHE = 'islamic-world-ai-runtime-v4';
-const API_CACHE = 'islamic-world-ai-api-v4';
+const CACHE_NAME = 'islamic-world-ai-shell-v6';
+const RUNTIME_CACHE = 'islamic-world-ai-runtime-v6';
+const API_CACHE = 'islamic-world-ai-api-v6';
 
 const CORE_ASSETS = [
   '/',
@@ -11,6 +11,18 @@ const CORE_ASSETS = [
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
+  '/fonts/mehr-nastaliq-web.woff',
+  '/fonts/mehr-nastaliq-web.ttf',
+  '/fonts/nafees-nastaleeq.ttf',
+  '/fonts/noto-nastaliq-urdu-arabic-400-700.woff2',
+  '/fonts/gulzar-arabic-400.woff2',
+  '/fonts/amiri-arabic-400.woff2',
+  '/fonts/amiri-arabic-700.woff2',
+  '/fonts/scheherazade-new-arabic-400.woff2',
+  '/fonts/scheherazade-new-arabic-700.woff2',
+  '/fonts/noto-naskh-arabic-arabic-400-700.woff2',
+  '/fonts/plus-jakarta-sans-latin-400-700.woff2',
+  '/fonts/inter-latin-400-700.woff2',
   '/src/assets/images/app_icon_emblem_1797826468359.jpg',
   '/src/assets/images/makkah_kaaba_night_1797827578765.jpg',
   '/src/assets/images/madinah_nabawi_dome_1797827579798.jpg',

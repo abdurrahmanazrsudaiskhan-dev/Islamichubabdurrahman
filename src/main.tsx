@@ -1,16 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { isNativeAndroidApp } from './lib/apiBase.ts';
 import './index.css';
-import '@fontsource/noto-nastaliq-urdu/400.css';
-import '@fontsource/noto-nastaliq-urdu/700.css';
-import '@fontsource/amiri/400.css';
-import '@fontsource/amiri/700.css';
-import '@fontsource/scheherazade-new/400.css';
-import '@fontsource/scheherazade-new/700.css';
-import '@fontsource/plus-jakarta-sans/400.css';
-import '@fontsource/plus-jakarta-sans/600.css';
-import '@fontsource/plus-jakarta-sans/700.css';
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -72,13 +64,16 @@ class AppErrorBoundary extends React.Component<
   }
 }
 
-// Register Service Worker for true offline support & Chrome PWA installability
-const isNativeApp =
-  typeof window !== 'undefined' &&
-  Boolean((window as unknown as { Capacitor?: unknown }).Capacitor);
-
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator && !isNativeApp) {
+// Register Service Worker on web only — skip inside native Capacitor Android APK
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    if (isNativeAndroidApp()) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => undefined);
+      return;
+    }
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
       .then((reg) => {

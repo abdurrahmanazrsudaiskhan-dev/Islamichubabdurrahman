@@ -62,7 +62,13 @@ jobs:
       - name: Build production web bundle
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
-        run: npm run build
+        run: |
+          if [ -z "$VITE_API_BASE_URL" ]; then
+            echo "::warning::Repository variable VITE_API_BASE_URL is not set. Islamic AI Chat inside the standalone Android APK requires your live HTTPS backend URL (Settings -> Secrets and variables -> Actions -> Variables -> VITE_API_BASE_URL)."
+          else
+            echo "Building Android web bundle with API base URL configured."
+          fi
+          npm run build
 
       - name: Generate Capacitor 8 Android project (native API 36 / AGP 8.13 / Gradle 8.14)
         run: |

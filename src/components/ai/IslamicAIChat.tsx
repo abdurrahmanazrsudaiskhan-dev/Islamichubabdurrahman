@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AIMode, ChatMessage, ChatThread, Language, Madhab } from '../../types/app';
-import { apiUrl, fetchJson } from '../../lib/apiBase';
+import { postApiJson } from '../../lib/apiBase';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { readStorage, writeStorage } from '../../lib/storage';
 
@@ -217,6 +217,7 @@ export const IslamicAIChat: React.FC<Props> = ({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastFailedRequest, setLastFailedRequest] = useState<{ text: string; mode: AIMode } | null>(null);
   const [showSidebarPanel, setShowSidebarPanel] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'history' | 'bookmarks'>('history');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -432,28 +433,34 @@ export const IslamicAIChat: React.FC<Props> = ({
     }
 
     setLoading(true);
+    setLastFailedRequest(null);
     try {
-      const result = await fetchJson(apiUrl('/api/ai/chat'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await postApiJson<{ reply: string }>(
+        '/api/ai/chat',
+        {
           message: content,
           history: historyPayload,
           language: chatLang,
           mode: chosenMode,
           madhab,
-        }),
-      });
-      if (!result.ok || !result.data) {
-        throw new Error(result.message);
+        },
+        chatLang,
+      );
+
+      if (!data.reply || typeof data.reply !== 'string') {
+        throw new Error(
+          chatLang === 'ur'
+            ? 'AI سے خالی جواب موصول ہوا۔ براہِ کرم دوبارہ کوشش کریں۔'
+            : chatLang === 'ar'
+              ? 'أعاد الذكاء الاصطناعي استجابة فارغة. يرجى المحاولة مرة أخرى.'
+              : 'The AI returned an empty response. Please try again.',
+        );
       }
 
       const aiMsg: ChatMessage = {
         id: makeId(),
         role: 'assistant',
-        content: typeof result.data.reply === 'string'
-          ? result.data.reply
-          : 'The AI server returned an invalid response.',
+        content: data.reply,
         timestamp: new Date().toISOString(),
         language: chatLang,
         mode: chosenMode,
@@ -468,6 +475,7 @@ export const IslamicAIChat: React.FC<Props> = ({
     } catch (err) {
       const errText = err instanceof Error ? err.message : 'Something went wrong.';
       setErrorMsg(errText);
+      setLastFailedRequest({ text: content, mode: chosenMode });
     } finally {
       setLoading(false);
     }
@@ -797,8 +805,22 @@ export const IslamicAIChat: React.FC<Props> = ({
           )}
 
           {errorMsg && (
-            <div className="rounded-xl px-4 py-3 bg-rose-500/10 border border-rose-500/25 text-xs md:text-sm text-rose-800 dark:text-rose-200">
-              {errorMsg}
+            <div
+              dir={chatLang === 'en' ? 'ltr' : 'rtl'}
+              className={`rounded-xl px-4 py-3 bg-rose-500/10 border border-rose-500/25 text-xs md:text-sm text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2.5 ${
+                chatLang === 'ur' ? 'font-urdu leading-loose' : ''
+              }`}
+            >
+              <span className="flex-1 min-w-[200px]">{errorMsg}</span>
+              {lastFailedRequest && !loading && (
+                <button
+                  type="button"
+                  onClick={() => void sendMessage(lastFailedRequest.text, lastFailedRequest.mode)}
+                  className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  {chatLang === 'ur' ? 'دوبارہ کوشش کریں' : chatLang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
+                </button>
+              )}
             </div>
           )}
 

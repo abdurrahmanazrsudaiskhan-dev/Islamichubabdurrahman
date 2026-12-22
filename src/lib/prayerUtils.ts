@@ -241,11 +241,7 @@ export async function fetchPrayerTimes(params: {
       country: params.country,
       latitude: params.latitude,
       longitude: params.longitude,
-      hijriDate: new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(new Date()),
+      hijriDate: formatHijriDateWithOffset(new Date(), params.hijriOffset, 'en'),
       hijriMonth: 'Islamic Month',
       hijriYear: '',
       gregorianDate: new Date().toLocaleDateString('en-US', {
@@ -261,18 +257,101 @@ export async function fetchPrayerTimes(params: {
   }
 }
 
+/**
+ * Pure-JS fallback (Kuwaiti / tabular Islamic calendar) used only if an older
+ * Android WebView lacks Intl islamic-umalqura support.
+ */
+function gregorianToTabularHijri(date: Date): { day: number; monthIndex: number; year: number } {
+  const gYear = date.getFullYear();
+  const gMonth = date.getMonth() + 1;
+  const gDay = date.getDate();
+
+  const a = Math.floor((14 - gMonth) / 12);
+  const y = gYear + 4800 - a;
+  const m = gMonth + 12 * a - 3;
+  const jd =
+    gDay +
+    Math.floor((153 * m + 2) / 5) +
+    365 * y +
+    Math.floor(y / 4) -
+    Math.floor(y / 100) +
+    Math.floor(y / 400) -
+    32045;
+
+  let l = jd - 1948440 + 10632;
+  const n = Math.floor((l - 1) / 10631);
+  l = l - 10631 * n + 354;
+  const j =
+    Math.floor((10985 - l) / 5316) * Math.floor((50 * l) / 17719) +
+    Math.floor(l / 5670) * Math.floor((43 * l) / 15238);
+  l =
+    l -
+    Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) -
+    Math.floor(j / 16) * Math.floor((15238 * j) / 43) +
+    29;
+  const hMonth = Math.floor((24 * l) / 709);
+  const hDay = l - Math.floor((709 * hMonth) / 24);
+  const hYear = 30 * n + j - 30;
+  return {
+    day: Math.max(1, Math.min(30, hDay)),
+    monthIndex: Math.max(0, Math.min(11, hMonth - 1)),
+    year: hYear,
+  };
+}
+
+function getHijriEraSuffix(locale: string): string {
+  return locale === 'ur' ? 'ہجری' : locale === 'ar' ? 'هـ' : 'AH';
+}
+
+function sanitizeHijriString(raw: string, locale: string): string {
+  const suffix = getHijriEraSuffix(locale);
+  // Strip erroneous "BC", "B.C.", "BCE", "قبل مسیح", "ق.م." labels emitted by some Android WebViews
+  return raw
+    .replace(/\bB\.?\s?C\.?E?\.?\b/gi, suffix)
+    .replace(/قبل\s*مسیح|ق\.?\s*م\.?/g, suffix)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function formatHijriDateWithOffset(date: Date, offsetDays: number, locale = 'en'): string {
   const adjusted = new Date(date.getTime() + offsetDays * 86400000);
-  const loc = locale === 'ur' ? 'ur-PK-u-ca-islamic-umalqura' : locale === 'ar' ? 'ar-SA-u-ca-islamic-umalqura' : 'en-US-u-ca-islamic-umalqura';
+  const suffix = getHijriEraSuffix(locale);
+
   try {
-    return new Intl.DateTimeFormat(loc, {
+    // Extract ONLY day/month/year parts (numeric month) and completely discard Intl's era part
+    // to prevent the Chromium/Android ICU bug that labels Hijri dates as "BC".
+    const parts = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', {
       day: 'numeric',
-      month: 'long',
+      month: 'numeric',
       year: 'numeric',
-    }).format(adjusted);
+    }).formatToParts(adjusted);
+
+    const dayVal = Number(parts.find((p) => p.type === 'day')?.value);
+    const monthVal = Number(parts.find((p) => p.type === 'month')?.value);
+    const yearVal = Number(parts.find((p) => p.type === 'year')?.value);
+
+    if (
+      Number.isFinite(dayVal) &&
+      dayVal >= 1 &&
+      dayVal <= 30 &&
+      Number.isFinite(monthVal) &&
+      monthVal >= 1 &&
+      monthVal <= 12 &&
+      Number.isFinite(yearVal) &&
+      yearVal >= 1300
+    ) {
+      const m = HIJRI_MONTHS[monthVal - 1];
+      const mName = locale === 'ur' ? m.ur : locale === 'ar' ? m.ar : m.en;
+      return `${dayVal} ${mName} ${yearVal} ${suffix}`;
+    }
   } catch {
-    return adjusted.toDateString();
+    // fall through to tabular calculation
   }
+
+  const fb = gregorianToTabularHijri(adjusted);
+  const m = HIJRI_MONTHS[fb.monthIndex];
+  const mName = locale === 'ur' ? m.ur : locale === 'ar' ? m.ar : m.en;
+  return `${fb.day} ${mName} ${fb.year} ${suffix}`;
 }
 
 export function getDisplayHijriDate(
@@ -285,6 +364,7 @@ export function getDisplayHijriDate(
   },
   fallbackApiDate?: string,
 ): string {
+  const suffix = getHijriEraSuffix(prefs.language);
   if (prefs.customHijriDay && prefs.customHijriMonth && prefs.customHijriYear) {
     const m = HIJRI_MONTHS.find((x) => x.id === prefs.customHijriMonth);
     const mName = m
@@ -294,10 +374,9 @@ export function getDisplayHijriDate(
           ? m.ar
           : m.en
       : prefs.customHijriMonth;
-    const suffix = prefs.language === 'ur' ? 'ھ' : prefs.language === 'ar' ? 'هـ' : 'AH';
     return `${prefs.customHijriDay} ${mName} ${prefs.customHijriYear} ${suffix}`;
   }
   const formatted = formatHijriDateWithOffset(new Date(), prefs.hijriOffset, prefs.language);
-  return formatted || fallbackApiDate || '';
+  if (formatted) return sanitizeHijriString(formatted, prefs.language);
+  return fallbackApiDate ? sanitizeHijriString(fallbackApiDate, prefs.language) : '';
 }
-
