@@ -50,41 +50,41 @@ export const BrandEmblem: React.FC<{ size?: number; className?: string }> = ({
 };
 
 /**
- * Tactile carved-stone / arched antique-brass medallion icon badge.
- * Zero neon glow — inspired by handcrafted brass inlay and travertine reliefs.
+ * Colorful auto-cycling glowing LED icon orb badge.
+ * Cycles smoothly across emerald, cyan, sapphire, violet, rose, and amber hues.
  */
 export const CraftIconBadge: React.FC<{
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg';
   solid?: boolean;
+  delaySec?: number;
   className?: string;
-}> = ({ children, size = 'md', solid = false, className = '' }) => {
+}> = ({ children, size = 'md', delaySec = 0, className = '' }) => {
   const sizeClass =
     size === 'sm'
-      ? 'w-10 h-10 rounded-xl'
+      ? 'w-10 h-10'
       : size === 'lg'
-        ? 'w-14 h-14 rounded-2xl'
-        : 'w-12 h-12 rounded-2xl';
+        ? 'w-14 h-14'
+        : 'w-12 h-12';
 
   return (
     <span
-      className={`inline-flex items-center justify-center shrink-0 transition-transform duration-150 ${
-        solid ? 'craft-brass-medallion-solid' : 'craft-brass-medallion'
-      } ${sizeClass} ${className}`}
+      style={{ animationDelay: `${-Math.abs(delaySec)}s` }}
+      className={`led-orb inline-flex items-center justify-center shrink-0 transition-transform duration-150 ${sizeClass} ${className}`}
     >
       {children}
     </span>
   );
 };
 
-/** Backward-compatible alias so all existing module views inherit the tactile brass style. */
+/** Alias exporting the same colorful auto-cycling LED orb icon badge. */
 export const LedIconBadge: React.FC<{
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg';
   delaySec?: number;
   className?: string;
-}> = ({ children, size = 'md', className = '' }) => (
-  <CraftIconBadge size={size} className={className}>
+}> = ({ children, size = 'md', delaySec = 0, className = '' }) => (
+  <CraftIconBadge size={size} delaySec={delaySec} className={className}>
     {children}
   </CraftIconBadge>
 );
@@ -123,7 +123,7 @@ export const TactileSwitch: React.FC<{
     <div className="flex items-center gap-3.5 min-w-0 flex-1">
       {preview && <div className="shrink-0">{preview}</div>}
       <div className="min-w-0 flex-1">
-        <span className="block text-[14.5px] font-semibold text-[#163026] dark:text-[#EFECE4] leading-[1.9] break-words">
+        <span className="block text-[15px] font-semibold text-[#163026] dark:text-[#EFECE4] leading-[2.2] break-words py-0.5">
           {label}
         </span>
         {description && (

@@ -336,7 +336,7 @@ export const DashboardView: React.FC<Props> = ({
             </button>
           </div>
           <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
-            {quickItems.map((item) => (
+            {quickItems.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
@@ -344,14 +344,14 @@ export const DashboardView: React.FC<Props> = ({
                 className="craft-paper text-start rounded-3xl p-4 sm:p-5 hover:border-[#A6833A]/55 dark:hover:border-[#C9A75A]/55 transition-colors cursor-pointer group active:scale-[0.99]"
               >
                 <div className="mb-3.5">
-                  <CraftIconBadge size="md" className="group-hover:scale-105">
+                  <CraftIconBadge size="md" delaySec={idx * 1.35} className="group-hover:scale-110">
                     {item.icon}
                   </CraftIconBadge>
                 </div>
-                <p className="text-sm sm:text-base font-bold text-[#163026] dark:text-[#EFECE4] leading-snug">
+                <p className="text-sm sm:text-base font-bold text-[#163026] dark:text-[#EFECE4] leading-[2.05]">
                   {item.label}
                 </p>
-                <p className="mt-1.5 text-xs text-[#43574E] dark:text-[#B8B3A6] leading-relaxed">
+                <p className="mt-1.5 text-xs text-[#43574E] dark:text-[#B8B3A6] leading-[2.0]">
                   {item.desc}
                 </p>
               </button>
@@ -420,7 +420,7 @@ export const DashboardView: React.FC<Props> = ({
             <div className="craft-paper rounded-3xl p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3">
-                  <CraftIconBadge size="sm">
+                  <CraftIconBadge size="sm" delaySec={2.8}>
                     <Sun className="w-4 h-4" />
                   </CraftIconBadge>
                   <h2 className="text-base font-bold text-[#163026] dark:text-[#EFECE4]">

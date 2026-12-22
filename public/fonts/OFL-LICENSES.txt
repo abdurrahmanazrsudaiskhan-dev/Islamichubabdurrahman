@@ -4,8 +4,9 @@ Islamic World AI — Bundled Offline Fonts & Licenses
 All font files in this directory are legally licensed and bundled locally
 for crisp, reliable offline rendering in both web browsers and the Android APK.
 
-1. Mehr Nastaliq Web v2.00 (Default Urdu Nastaliq)
+1. Mehr Nastaliq Web v2.00 (Urdu Nastaliq)
    - Files: mehr-nastaliq-web.woff, mehr-nastaliq-web.ttf
+   - Full License: /fonts/MEHR-NASTALIQ-LICENSE.txt
    - Creators: Muhammad Zeeshan Nasar, following the calligraphy of Nasrullah Mehr
    - Developed by: Mehr Type & Center for Speech and Language Technologies (CSaLT),
      Information Technology University (ITU), Lahore, Pakistan
@@ -19,9 +20,13 @@ for crisp, reliable offline rendering in both web browsers and the Android APK.
    - License: Free to use and redistribute electronically under CLE/CRULP license terms
      with attribution and without modifying/renaming under the reserved "Nafees"/"CRULP" name.
 
-3. SIL Open Font License 1.1 Fonts (https://openfontlicense.org/)
+3. SIL Open Font License 1.1 Fonts from Google Fonts (https://openfontlicense.org/)
    - Noto Nastaliq Urdu (variable 400-700) — Copyright Google LLC
    - Gulzar (400) — Copyright The Gulzar Project Authors
+   - Vazirmatn (variable 400-700) — Copyright The Vazirmatn Project Authors (Saber Rastikerdar)
+   - IBM Plex Sans Arabic (400, 700) — Copyright IBM Corp.
+   - Lateef (400, 700) — Copyright SIL International
+   - Harmattan (400, 700) — Copyright SIL International
    - Noto Naskh Arabic (variable 400-700) — Copyright Google LLC
    - Amiri (400, 700) — Copyright Khaled Hosny / The Amiri Project Authors
    - Scheherazade New (400, 700) — Copyright SIL International
@@ -31,5 +36,5 @@ for crisp, reliable offline rendering in both web browsers and the Android APK.
 Note on Jameel Noori Nastaleeq:
 Jameel Noori Nastaleeq is proprietary software and is not distributed under an
 open-source redistribution license. To comply with copyright law and Google Play
-Developer Policies, this app bundles Mehr Nastaliq Web, Nafees Nastaleeq,
-Noto Nastaliq Urdu, and Gulzar offline instead.
+Developer Policies, this app bundles Mehr Nastaliq Web (CC BY-SA 4.0),
+Nafees Nastaleeq, and free Google Fonts Urdu typefaces (SIL OFL 1.1) offline instead.

@@ -196,6 +196,7 @@ export default function App() {
     html.lang = prefs.language;
     html.dir = t.dir;
     html.setAttribute('data-lang', prefs.language);
+    html.setAttribute('data-urdu-font', prefs.urduFont);
     html.style.setProperty('--font-urdu', resolveFontFamily(URDU_FONTS, prefs.urduFont));
     html.style.setProperty('--font-arabic', resolveFontFamily(ARABIC_FONTS, prefs.arabicFont));
     html.style.setProperty('--font-en', resolveFontFamily(ENGLISH_FONTS, prefs.englishFont));
@@ -314,29 +315,29 @@ export default function App() {
 
   const renderDrawerNav = () => (
     <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
-      {NAV_GROUPS.map((group) => (
+      {NAV_GROUPS.map((group, gIdx) => (
         <div key={group.groupKey} className="space-y-2">
           <p className="px-3 text-xs font-semibold text-[#8C6825] dark:text-[#C9A75A] tracking-wide">
             {t.groups[group.groupKey]}
           </p>
-          <div className="space-y-1">
-            {group.items.map((item) => {
+          <div className="space-y-1.5">
+            {group.items.map((item, iIdx) => {
               const active = activeModule === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
-                  className={`w-full min-h-[52px] flex items-center gap-3.5 px-3 py-2.5 rounded-2xl text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`w-full min-h-[54px] flex items-center gap-3.5 px-3 py-2.5 rounded-2xl text-sm font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#EFE8D5] text-[#163026] border border-[#A6833A]/40 dark:bg-[#1E352C] dark:text-[#E8CE8E] dark:border-[#C9A75A]/40'
                       : 'text-[#284239] dark:text-[#DED9CB] border border-transparent hover:bg-[#EFEAE0] dark:hover:bg-[#192D25]'
                   }`}
                 >
-                  <CraftIconBadge size="sm" solid={active}>
+                  <CraftIconBadge size="sm" delaySec={(gIdx * 2.1 + iIdx) * 1.45}>
                     {item.icon}
                   </CraftIconBadge>
-                  <span className="leading-[1.7] text-start truncate">{t.nav[item.id]}</span>
+                  <span className="leading-[2.05] text-start break-words">{t.nav[item.id]}</span>
                 </button>
               );
             })}
@@ -528,37 +529,42 @@ export default function App() {
         {renderActiveView()}
       </main>
 
-      {/* Spacious 5-Tab Bottom Navigation Bar (Home, Prayer, Quran, AI Chat, More) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 select-none glass-surface border-t border-[#163026]/12 dark:border-[#C9A75A]/18 pb-safe shadow-[0_-4px_16px_rgba(14,27,22,0.06)]">
-        <div className="max-w-4xl mx-auto grid grid-cols-5 h-[76px] px-1.5">
+      {/* Spacious 5-Tab Bottom Navigation Bar with Auto-Cycling Colorful LED Icons */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 select-none glass-surface border-t border-[#163026]/12 dark:border-[#C9A75A]/18 pb-safe shadow-[0_-4px_16px_rgba(14,27,22,0.08)]">
+        <div className="max-w-4xl mx-auto grid grid-cols-5 min-h-[82px] px-1.5 py-1.5">
           {(
             [
-              { id: 'dashboard', label: t.common.home, icon: Home },
-              { id: 'prayer', label: t.common.prayerTab, icon: Compass },
-              { id: 'quran', label: t.common.quranTab, icon: BookOpen },
-              { id: 'ai-chat', label: t.common.aiTab, icon: MessageSquareText },
+              { id: 'dashboard', label: t.common.home, icon: Home, delay: 0 },
+              { id: 'prayer', label: t.common.prayerTab, icon: Compass, delay: 2 },
+              { id: 'quran', label: t.common.quranTab, icon: BookOpen, delay: 4 },
+              { id: 'ai-chat', label: t.common.aiTab, icon: MessageSquareText, delay: 6 },
             ] as const
-          ).map(({ id, label, icon: Icon }) => {
+          ).map(({ id, label, icon: Icon, delay }) => {
             const active = activeModule === id;
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => navigate(id)}
-                className={`flex flex-col items-center justify-center gap-1 min-w-0 px-1 cursor-pointer transition-colors active:scale-95 ${
+                className={`flex flex-col items-center justify-center gap-1 min-w-0 px-1 py-0.5 cursor-pointer transition-colors active:scale-95 ${
                   active
-                    ? 'text-[#1B4D3E] dark:text-[#E8CE8E]'
-                    : 'text-[#5A6D64] dark:text-[#9DA69E] hover:text-[#163026] dark:hover:text-[#EFECE4]'
+                    ? 'text-[#163026] dark:text-[#FFFDF8]'
+                    : 'text-[#5A6D64] dark:text-[#A9B2AA] hover:text-[#163026] dark:hover:text-[#EFECE4]'
                 }`}
               >
-                <span
-                  className={`w-11 h-9 rounded-xl flex items-center justify-center transition-all ${
-                    active ? 'craft-brass-medallion-solid' : ''
-                  }`}
-                >
-                  <Icon className="w-[21px] h-[21px] shrink-0" />
-                </span>
-                <span className="text-[11.5px] font-semibold leading-normal whitespace-nowrap truncate max-w-full">
+                {active ? (
+                  <CraftIconBadge size="sm" delaySec={delay} className="!w-10 !h-10">
+                    <Icon className="w-[19px] h-[19px] shrink-0" />
+                  </CraftIconBadge>
+                ) : (
+                  <span
+                    style={{ animationDelay: `${-delay}s` }}
+                    className="led-orb opacity-80 w-9 h-9 flex items-center justify-center transition-opacity hover:opacity-100"
+                  >
+                    <Icon className="w-[17px] h-[17px] shrink-0" />
+                  </span>
+                )}
+                <span className="text-[11.5px] font-semibold leading-[1.85] whitespace-nowrap">
                   {label}
                 </span>
               </button>
@@ -567,12 +573,15 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="flex flex-col items-center justify-center gap-1 min-w-0 px-1 text-[#5A6D64] dark:text-[#9DA69E] hover:text-[#163026] dark:hover:text-[#EFECE4] cursor-pointer transition-colors active:scale-95"
+            className="flex flex-col items-center justify-center gap-1 min-w-0 px-1 py-0.5 text-[#5A6D64] dark:text-[#A9B2AA] hover:text-[#163026] dark:hover:text-[#EFECE4] cursor-pointer transition-colors active:scale-95"
           >
-            <span className="w-11 h-9 rounded-xl flex items-center justify-center">
-              <Menu className="w-[21px] h-[21px] shrink-0" />
+            <span
+              style={{ animationDelay: '-8s' }}
+              className="led-orb opacity-80 w-9 h-9 flex items-center justify-center transition-opacity hover:opacity-100"
+            >
+              <Menu className="w-[17px] h-[17px] shrink-0" />
             </span>
-            <span className="text-[11.5px] font-semibold leading-normal whitespace-nowrap truncate max-w-full">
+            <span className="text-[11.5px] font-semibold leading-[1.85] whitespace-nowrap">
               {t.common.more}
             </span>
           </button>

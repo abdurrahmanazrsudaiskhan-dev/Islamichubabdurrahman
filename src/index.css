@@ -86,6 +86,69 @@
 }
 
 @font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-arabic-400-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-arabic-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "Lateef";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/lateef-arabic-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "Lateef";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/lateef-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "Harmattan";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/harmattan-arabic-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "Harmattan";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/harmattan-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+@font-face {
   font-family: "Plus Jakarta Sans";
   font-style: normal;
   font-weight: 400 700;
@@ -170,10 +233,53 @@
   html[data-lang="ur"] {
     font-family: var(--font-urdu), var(--font-en);
     letter-spacing: 0;
+    word-spacing: 0.14em;
   }
 
   html[data-lang="ur"] body {
-    line-height: 1.95;
+    line-height: 2.1;
+  }
+
+  /* Prevent faux-bold smearing & tight merging in Nastaliq fonts */
+  html[data-lang="ur"][data-urdu-font="Mehr Nastaliq Web"],
+  html[data-lang="ur"][data-urdu-font="Nafees Nastaleeq"],
+  html[data-lang="ur"][data-urdu-font="Noto Nastaliq Urdu"],
+  html[data-lang="ur"][data-urdu-font="Gulzar"] {
+    font-synthesis: none;
+    word-spacing: 0.24em;
+  }
+
+  html[data-lang="ur"][data-urdu-font="Mehr Nastaliq Web"] *,
+  html[data-lang="ur"][data-urdu-font="Nafees Nastaleeq"] *,
+  html[data-lang="ur"][data-urdu-font="Noto Nastaliq Urdu"] *,
+  html[data-lang="ur"][data-urdu-font="Gulzar"] * {
+    font-synthesis: none;
+    word-spacing: 0.22em;
+  }
+
+  html[data-lang="ur"][data-urdu-font="Mehr Nastaliq Web"] .font-bold,
+  html[data-lang="ur"][data-urdu-font="Mehr Nastaliq Web"] .font-semibold,
+  html[data-lang="ur"][data-urdu-font="Nafees Nastaleeq"] .font-bold,
+  html[data-lang="ur"][data-urdu-font="Nafees Nastaleeq"] .font-semibold,
+  html[data-lang="ur"][data-urdu-font="Gulzar"] .font-bold,
+  html[data-lang="ur"][data-urdu-font="Gulzar"] .font-semibold {
+    font-weight: 400;
+  }
+
+  html[data-lang="ur"][data-urdu-font="Mehr Nastaliq Web"] body,
+  html[data-lang="ur"][data-urdu-font="Nafees Nastaleeq"] body,
+  html[data-lang="ur"][data-urdu-font="Noto Nastaliq Urdu"] body,
+  html[data-lang="ur"][data-urdu-font="Gulzar"] body {
+    line-height: 2.35;
+  }
+
+  /* Clean spacing for modern Google Fonts Urdu (Naskh / Sans) */
+  html[data-lang="ur"][data-urdu-font="Vazirmatn"],
+  html[data-lang="ur"][data-urdu-font="IBM Plex Sans Arabic"],
+  html[data-lang="ur"][data-urdu-font="Lateef"],
+  html[data-lang="ur"][data-urdu-font="Harmattan"],
+  html[data-lang="ur"][data-urdu-font="Noto Naskh Arabic"] {
+    word-spacing: 0.08em;
   }
 
   html[data-lang="ar"] {
@@ -182,7 +288,7 @@
   }
 
   html[data-lang="ar"] body {
-    line-height: 1.75;
+    line-height: 1.8;
   }
 
   h1, h2, h3, .font-display {
@@ -194,17 +300,18 @@
   html[data-lang="ur"] h2,
   html[data-lang="ur"] h3 {
     font-family: var(--font-urdu), var(--font-en);
-    line-height: 2.05;
+    line-height: 2.3;
     letter-spacing: 0;
-    padding-top: 0.14em;
-    padding-bottom: 0.14em;
+    word-spacing: 0.22em;
+    padding-top: 0.16em;
+    padding-bottom: 0.16em;
   }
 
   html[data-lang="ar"] h1,
   html[data-lang="ar"] h2,
   html[data-lang="ar"] h3 {
     font-family: var(--font-arabic), var(--font-en);
-    line-height: 1.65;
+    line-height: 1.7;
     letter-spacing: 0;
   }
 }
@@ -269,19 +376,29 @@
 
 .font-urdu {
   font-family: var(--font-urdu), var(--font-en);
-  line-height: 2.1;
+  line-height: 2.35;
   letter-spacing: 0;
-  word-spacing: 0.05em;
+  word-spacing: 0.22em;
+  font-synthesis: none;
 }
 
-/* Generous Nastaliq breathing room inside controls so nothing ever clips */
+/* Generous Nastaliq breathing room inside controls so words never merge or clip */
+html[data-lang="ur"] button,
+html[data-lang="ur"] label,
+html[data-lang="ur"] select,
+html[data-lang="ur"] input,
+html[data-lang="ur"] textarea,
+html[data-lang="ur"] p,
+html[data-lang="ur"] span {
+  letter-spacing: 0;
+}
+
 html[data-lang="ur"] button,
 html[data-lang="ur"] label,
 html[data-lang="ur"] select,
 html[data-lang="ur"] input,
 html[data-lang="ur"] textarea {
-  letter-spacing: 0;
-  line-height: 1.88;
+  line-height: 2.05;
 }
 
 .font-mono-num {
@@ -397,18 +514,51 @@ a,
   min-width: 48px;
 }
 
-/* Clean non-glowing fallback classes for any legacy references */
-.led-orb {
-  background: linear-gradient(155deg, #fbf7ec 0%, #eadec2 100%);
-  border: 1px solid rgba(166, 131, 58, 0.42);
-  color: #163026;
-  border-radius: 14px;
+/* Vibrant auto-color-cycling RGB/LED glowing icon orbs (user requested) */
+@keyframes ledColorCycle {
+  0%, 100% {
+    background: radial-gradient(circle at 30% 25%, #34d399 0%, #059669 60%, #064e3b 100%);
+    border-color: rgba(110, 231, 183, 0.85);
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.55), 0 0 24px rgba(16, 185, 129, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  }
+  20% {
+    background: radial-gradient(circle at 30% 25%, #22d3ee 0%, #0891b2 60%, #164e63 100%);
+    border-color: rgba(103, 232, 249, 0.85);
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.58), 0 0 24px rgba(6, 182, 212, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  }
+  40% {
+    background: radial-gradient(circle at 30% 25%, #60a5fa 0%, #2563eb 60%, #1e3a8a 100%);
+    border-color: rgba(147, 197, 253, 0.85);
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.58), 0 0 24px rgba(59, 130, 246, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  }
+  60% {
+    background: radial-gradient(circle at 30% 25%, #a78bfa 0%, #7c3aed 60%, #4c1d95 100%);
+    border-color: rgba(196, 181, 253, 0.85);
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.58), 0 0 24px rgba(139, 92, 246, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  }
+  80% {
+    background: radial-gradient(circle at 30% 25%, #fb7185 0%, #e11d48 60%, #881337 100%);
+    border-color: rgba(253, 164, 175, 0.85);
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.55), 0 0 24px rgba(244, 63, 94, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  }
+  92% {
+    background: radial-gradient(circle at 30% 25%, #fcd34d 0%, #d97706 60%, #78350f 100%);
+    border-color: rgba(253, 230, 138, 0.9);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.58), 0 0 24px rgba(245, 158, 11, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  }
 }
 
-.dark .led-orb {
-  background: linear-gradient(155deg, #273e34 0%, #1a2d25 100%);
-  border: 1px solid rgba(201, 167, 90, 0.42);
-  color: #e6cc8a;
+.led-orb {
+  border-width: 1.5px;
+  border-style: solid;
+  border-radius: 9999px;
+  color: #ffffff;
+  animation: ledColorCycle 10s ease-in-out infinite;
+  will-change: box-shadow, background;
+}
+
+.led-orb svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 /* Hide scrollbars cleanly on horizontal galleries */

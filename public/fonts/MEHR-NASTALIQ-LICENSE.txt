@@ -1,0 +1,31 @@
+Mehr Nastaliq Web v2.00 — License & Attribution
+==============================================
+
+Font Name: Mehr Nastaliq Web
+Version: 2.00
+Files Bundled:
+  - /fonts/mehr-nastaliq-web.woff
+  - /fonts/mehr-nastaliq-web.ttf
+
+Creators & Calligraphy:
+  - Muhammad Zeeshan Nasar (Font Engineering)
+  - Following the calligraphy of Nasrullah Mehr
+  - Developed by: Mehr Type & Center for Speech and Language Technologies (CSaLT),
+    Information Technology University (ITU), Lahore, Pakistan
+
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+License URL: https://creativecommons.org/licenses/by-sa/4.0/
+
+You are free to:
+  - Share: copy and redistribute the material in any medium or format.
+  - Adapt: remix, transform, and build upon the material for any purpose,
+    even commercially.
+
+Under the following terms:
+  - Attribution: You must give appropriate credit, provide a link to the license,
+    and indicate if changes were made.
+  - ShareAlike: If you remix, transform, or build upon the material, you must
+    distribute your contributions under the same license as the original.
+
+This font is redistributed unmodified inside Islamic World AI strictly in
+accordance with CC BY-SA 4.0 terms for reliable offline Urdu typography.

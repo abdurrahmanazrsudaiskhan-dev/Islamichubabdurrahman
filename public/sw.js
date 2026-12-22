@@ -1,6 +1,6 @@
-const CACHE_NAME = 'islamic-world-ai-shell-v6';
-const RUNTIME_CACHE = 'islamic-world-ai-runtime-v6';
-const API_CACHE = 'islamic-world-ai-api-v6';
+const CACHE_NAME = 'islamic-world-ai-shell-v7';
+const RUNTIME_CACHE = 'islamic-world-ai-runtime-v7';
+const API_CACHE = 'islamic-world-ai-api-v7';
 
 const CORE_ASSETS = [
   '/',
@@ -13,9 +13,18 @@ const CORE_ASSETS = [
   '/apple-touch-icon.png',
   '/fonts/mehr-nastaliq-web.woff',
   '/fonts/mehr-nastaliq-web.ttf',
+  '/fonts/MEHR-NASTALIQ-LICENSE.txt',
+  '/fonts/OFL-LICENSES.txt',
   '/fonts/nafees-nastaleeq.ttf',
   '/fonts/noto-nastaliq-urdu-arabic-400-700.woff2',
   '/fonts/gulzar-arabic-400.woff2',
+  '/fonts/vazirmatn-arabic-400-700.woff2',
+  '/fonts/ibm-plex-sans-arabic-400.woff2',
+  '/fonts/ibm-plex-sans-arabic-700.woff2',
+  '/fonts/lateef-arabic-400.woff2',
+  '/fonts/lateef-arabic-700.woff2',
+  '/fonts/harmattan-arabic-400.woff2',
+  '/fonts/harmattan-arabic-700.woff2',
   '/fonts/amiri-arabic-400.woff2',
   '/fonts/amiri-arabic-700.woff2',
   '/fonts/scheherazade-new-arabic-400.woff2',
@@ -24,6 +33,10 @@ const CORE_ASSETS = [
   '/fonts/plus-jakarta-sans-latin-400-700.woff2',
   '/fonts/inter-latin-400-700.woff2',
   '/src/assets/images/app_icon_emblem_1797826468359.jpg',
+  '/src/assets/images/makkah_colonnade_dawn_1797940570014.jpg',
+  '/src/assets/images/madinah_arches_dusk_1797940569403.jpg',
+  '/src/assets/images/makkah_kaaba_courtyard_1797940568096.jpg',
+  '/src/assets/images/madinah_umbrellas_morning_1797940571535.jpg',
   '/src/assets/images/makkah_kaaba_night_1797827578765.jpg',
   '/src/assets/images/madinah_nabawi_dome_1797827579798.jpg',
   '/src/assets/images/makkah_haram_sunrise_1797827579515.jpg',

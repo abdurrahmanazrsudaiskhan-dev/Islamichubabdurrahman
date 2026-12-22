@@ -48,7 +48,7 @@ const FontPickerGrid: React.FC<{
 }> = ({ title, options, selectedId, rtl = false, onSelect }) => (
   <div className="space-y-3">
     <h4 className="text-sm font-bold text-[#163026] dark:text-[#E6CC8A] px-0.5">{title}</h4>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {options.map((font) => {
         const active = selectedId === font.id;
         return (
@@ -56,31 +56,37 @@ const FontPickerGrid: React.FC<{
             key={font.id}
             type="button"
             onClick={() => onSelect(font.id)}
-            className={`text-start rounded-2xl p-4 sm:p-4.5 min-h-[98px] border transition-colors cursor-pointer active:scale-[0.99] flex flex-col justify-between gap-2.5 ${
+            className={`text-start rounded-2xl p-4 sm:p-5 min-h-[112px] border transition-colors cursor-pointer active:scale-[0.99] flex flex-col justify-between gap-3 ${
               active
                 ? 'bg-[#F8F3E6] dark:bg-[#1C332B] border-[#A6833A] dark:border-[#C9A75A] shadow-sm'
                 : 'bg-[#F2EDE2]/80 dark:bg-[#11201A] border-[#163026]/12 dark:border-[#C9A75A]/15 hover:border-[#A6833A]/45'
             }`}
           >
-            <div className="flex items-center justify-between gap-2.5 w-full">
-              <span className="text-xs font-bold text-[#163026] dark:text-[#EFECE4] leading-normal">
-                {font.label}
-              </span>
-              {active ? (
+            <div className="flex items-start justify-between gap-2.5 w-full">
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-[#163026] dark:text-[#EFECE4] leading-snug">
+                  {font.label}
+                </span>
+                <span className="block text-[11px] text-[#5A6D64] dark:text-[#A9B2AA] mt-0.5">
+                  {font.nativeLabel} · {font.license}
+                </span>
+              </div>
+              {active && (
                 <span className="w-6 h-6 rounded-full bg-[#1B4D3E] dark:bg-[#C9A75A] text-[#FAF4E4] dark:text-[#0E1B16] inline-flex items-center justify-center shrink-0">
                   <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                </span>
-              ) : (
-                <span className="text-[11px] text-[#5A6D64] dark:text-[#9DA69E] truncate">
-                  {font.nativeLabel}
                 </span>
               )}
             </div>
             <p
               dir={rtl ? 'rtl' : 'ltr'}
-              style={{ fontFamily: font.cssFamily }}
-              className={`text-base sm:text-[17px] text-[#163026] dark:text-[#EFECE4] ${
-                rtl ? 'leading-[2.15] text-right' : 'leading-relaxed text-left'
+              style={{
+                fontFamily: font.cssFamily,
+                fontSynthesis: font.isNastaliq ? 'none' : undefined,
+                wordSpacing: font.isNastaliq ? '0.26em' : rtl ? '0.08em' : undefined,
+                lineHeight: font.isNastaliq ? 2.45 : rtl ? 2.0 : 1.55,
+              }}
+              className={`text-[16.5px] sm:text-[17.5px] text-[#163026] dark:text-[#EFECE4] ${
+                rtl ? 'text-right' : 'text-left'
               }`}
             >
               {font.sample}
@@ -405,7 +411,7 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
       {/* Font Studio (Urdu, Arabic, English) */}
       <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-7">
         <div className="flex items-start gap-4">
-          <CraftIconBadge size="md" solid>
+          <CraftIconBadge size="md" delaySec={1.6}>
             <Type className="w-5 h-5" />
           </CraftIconBadge>
           <div className="min-w-0 flex-1">
@@ -507,11 +513,30 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
               ? 'الخطوط المدمجة والخدمات'
               : 'Bundled Offline Fonts & Services'}
         </h3>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Urdu Offline Fonts (Licensed):</strong> Mehr Nastaliq Web (CC BY-SA 4.0 — Mehr Type &amp; CSaLT ITU Lahore, Nasrullah Mehr), Nafees Nastaleeq (CLE/CRULP Lahore), Noto Nastaliq Urdu, Gulzar, Noto Naskh Arabic (SIL OFL 1.1).</p>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Note on Jameel Noori Nastaleeq:</strong> Jameel Noori Nastaleeq is proprietary and cannot be legally redistributed inside this app. Authentic licensed Nastaliq fonts (Mehr Nastaliq Web, Nafees Nastaleeq, Noto Nastaliq Urdu &amp; Gulzar) are bundled locally for full offline use.</p>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Arabic &amp; Quran Offline Fonts (SIL OFL 1.1):</strong> Amiri, Scheherazade New, Noto Naskh Arabic.</p>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">English Offline Fonts (SIL OFL 1.1):</strong> Plus Jakarta Sans, Inter.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Mehr Nastaliq Web v2.00 (Licensed CC BY-SA 4.0):</strong> Muhammad Zeeshan Nasar, following the calligraphy of Nasrullah Mehr — Mehr Type &amp; CSaLT ITU Lahore, Pakistan.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Nafees Nastaleeq v1.02 (Free Licensed):</strong> Center for Language Engineering (CLE / CRULP), Lahore, Pakistan.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Free Google Fonts Urdu (SIL OFL 1.1, Offline Bundled):</strong> Noto Nastaliq Urdu, Gulzar Nastaliq, Vazirmatn, IBM Plex Sans Arabic, Lateef, Harmattan, Noto Naskh Arabic.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Note on Jameel Noori Nastaleeq:</strong> Jameel Noori Nastaleeq is proprietary and cannot be legally redistributed inside this app. Authentic licensed Nastaliq and free Google Urdu fonts are bundled locally for 100% offline use.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Arabic &amp; English Offline Fonts (SIL OFL 1.1):</strong> Amiri, Scheherazade New, Noto Naskh Arabic, Plus Jakarta Sans, Inter.</p>
         <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">APIs:</strong> Aladhan (prayer times), AlQuran Cloud (Quran &amp; audio), Overpass OSM (mosques), server-side AI endpoint.</p>
+        <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
+          <a
+            href="/fonts/MEHR-NASTALIQ-LICENSE.txt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline"
+          >
+            Mehr Nastaliq License (CC BY-SA 4.0)
+          </a>
+          <a
+            href="/fonts/OFL-LICENSES.txt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline"
+          >
+            All Font Licenses (OFL 1.1)
+          </a>
+        </div>
         <div className="pt-3 flex flex-wrap items-center gap-5 text-xs sm:text-sm font-semibold">
           <a
             href="/privacy.html"
