@@ -17,27 +17,26 @@
 
 ---
 
-## Step 1: Publish Live Web App & Backend
-1. Click **Publish** in AI Studio to get your permanent public HTTPS URL.
-2. Verify `/privacy.html`, `/terms.html`, and `/api/health` open cleanly on that URL.
-   *(Note: Chrome one-tap PWA Install also works on this published HTTPS link.)*
+## Step 1: Deploy the Public HTTPS Backend
+1. Deploy `server.ts` using [`render.yaml`](../render.yaml) (free Docker plan on Render) or Google Cloud Run — see [`docs/CLOUD_RUN_DEPLOY.md`](./CLOUD_RUN_DEPLOY.md) for step-by-step mobile instructions.
+2. Verify `/privacy.html`, `/terms.html`, and `/api/health` (`"ok":true`, `"hasGeminiKey":true`) open cleanly on that live HTTPS URL.
 
 ## Step 2: Build the Signed `.aab` via GitHub Actions
 *(Note: The Android SDK & Java toolchain are not installed in the web editor container, so GitHub Actions builds and signs the real `.aab` cleanly on Ubuntu runners.)*
 
 1. Click **GitHub** in AI Studio to push this source code to your GitHub repository.
-2. Follow [`docs/KEYSTORE_SECURITY.md`](./KEYSTORE_SECURITY.md) to generate your private `upload-keystore.jks` and add the 4 signing secrets + optional `VITE_API_BASE_URL` variable.
-3. Open **GitHub → Actions → Build Android APK & Signed Play Store AAB (API 36) → Run workflow**.
-4. Download these artifacts:
+2. Add the repository **Variable** `VITE_API_BASE_URL` = your live `https://` backend URL (no trailing slash).
+3. Follow [`docs/KEYSTORE_SECURITY.md`](./KEYSTORE_SECURITY.md) to generate your private `upload-keystore.jks` and add the 4 signing secrets for a Play Store–signed `.aab`.
+4. Open **GitHub → Actions → Build Android APK & Signed Play Store AAB (API 36) → Run workflow**.
+5. Download these artifacts:
    - `Islamic-World-AI-v1.0.0-API36-PlayStore-AAB` (`app-release.aab`)
    - `Islamic-World-AI-v1.0.0-R8-Mapping` (`mapping.txt`)
-   - `Islamic-World-AI-v1.0.0-Test-APK` (`app-debug.apk` for direct phone testing)
+   - `Islamic-World-AI-v1.0.0-Android-APK` (`app-debug.apk` for direct phone testing)
 
-### Local Build Alternative (Android Studio — Node.js 22/24+ & Java 21)
+### Local Build Alternative (Android Studio — Node.js 24 & Java 21)
 ```bash
 npm ci
 VITE_API_BASE_URL="https://<your-live-domain>" npm run build
-npm install --no-save @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
 npx cap add android
 npx cap sync android
 node scripts/configure-android-release.mjs
@@ -85,7 +84,7 @@ Explicitly stripped with `tools:node="remove"`: `AD_ID`, `ACCESS_BACKGROUND_LOCA
   - Tahajjud/Nafl planner, Qaza Namaz & Fasting tracker, Azkar & Tasbeeh
   - Hanafi Inheritance, Zakat/Fitr & Islamic Will PDF drafts
   - Adjustable Hijri Calendar (-5 to +5 days + custom date)
-  - 17+ Urdu, 11 Arabic & 7 English licensed fonts, Dark/Light themes, RTL/LTR
+  - Global Font Manager with 15 bundled licensed offline fonts (including Mehr Nastaliq Web, IranNastaliq, Al Battar, Noto Nastaliq Urdu, Amiri & Scheherazade New), plus custom device font import, Dark/Light themes, RTL/LTR
 - **Category:** Lifestyle (or Books & Reference)
 - **Required Graphics:**
   - App icon: `512 × 512` PNG (ready at `public/pwa-512x512.png`)

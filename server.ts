@@ -302,10 +302,7 @@ async function startServer() {
     const file = fs.existsSync(path.join(distDir, 'manifest.webmanifest'))
       ? path.join(distDir, 'manifest.webmanifest')
       : path.join(publicDir, 'manifest.webmanifest');
-    if (req.headers.origin) {
-      res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
-    }
+    res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(file);
