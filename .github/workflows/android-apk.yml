@@ -2,6 +2,12 @@ name: Build Android APK & Signed Play Store AAB (API 36)
 
 on:
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Live HTTPS backend URL (e.g. Render or published Cloud Run URL — optional if VITE_API_BASE_URL variable is set)'
+        required: false
+        type: string
+        default: ''
   push:
     branches: [main]
     paths:
@@ -61,7 +67,7 @@ jobs:
 
       - name: Build production web bundle
         env:
-          RAW_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL || '' }}
+          RAW_API_BASE_URL: ${{ inputs.api_base_url || vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL || '' }}
         run: |
           CLEAN_URL="$(printf '%s' "$RAW_API_BASE_URL" | tr -d '[:space:]' | sed -E 's/^["'"'"']+//; s/["'"'"']+$//')"
           CLEAN_URL="${CLEAN_URL%/}"
