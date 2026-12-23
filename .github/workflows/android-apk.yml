@@ -67,33 +67,35 @@ jobs:
           CLEAN_URL="${CLEAN_URL%/}"
           CLEAN_URL="${CLEAN_URL%/api}"
           if [ -z "$CLEAN_URL" ]; then
-            echo "::warning::VITE_API_BASE_URL is not set in GitHub Actions Variables or Secrets. Islamic AI Chat inside the standalone Android APK needs your published HTTPS backend URL (Settings -> Secrets and variables -> Actions -> Variables -> VITE_API_BASE_URL)."
-          else
-            if [[ "$CLEAN_URL" != https://* ]]; then
-              echo "::error::VITE_API_BASE_URL must start with https:// (Android blocks cleartext HTTP traffic)."
-              exit 1
-            fi
-            if [[ "$CLEAN_URL" == *"localhost"* || "$CLEAN_URL" == *"127.0.0.1"* || "$CLEAN_URL" == *"0.0.0.0"* ]]; then
-              echo "::error::VITE_API_BASE_URL cannot point to localhost or 127.0.0.1 in a production Android APK."
-              exit 1
-            fi
-            if [[ "$CLEAN_URL" == *"ais-dev-"* || "$CLEAN_URL" == *"ais-pre-"* ]]; then
-              echo "::error::VITE_API_BASE_URL cannot be a temporary AI Studio preview URL (ais-dev-/ais-pre- returns an auth login page instead of JSON). Deploy server.ts to Google Cloud Run (see docs/CLOUD_RUN_DEPLOY.md) and use that live HTTPS Service URL."
-              exit 1
-            fi
-            echo "Building Android web bundle with HTTPS API base URL configured: $CLEAN_URL"
-            if HEALTH_JSON=$(curl -fsSL --max-time 10 "$CLEAN_URL/api/health" 2>/dev/null); then
-              if echo "$HEALTH_JSON" | grep -q '"ok":true'; then
-                echo "Backend health check passed: $HEALTH_JSON"
-                if ! echo "$HEALTH_JSON" | grep -q '"hasGeminiKey":true'; then
-                  echo "::warning::Backend is reachable, but hasGeminiKey is not true. Set GEMINI_API_KEY on your server."
-                fi
-              else
-                echo "::warning::URL responded, but did not return valid JSON /api/health (it may be a login/web page instead of the deployed backend)."
+            echo "::error::VITE_API_BASE_URL is required before building the Android APK. Deploy the backend (see render.yaml or docs/CLOUD_RUN_DEPLOY.md), then add its live https:// URL under GitHub -> Settings -> Secrets and variables -> Actions -> Variables -> VITE_API_BASE_URL and re-run this workflow."
+            exit 1
+          fi
+          if [[ "$CLEAN_URL" != https://* ]]; then
+            echo "::error::VITE_API_BASE_URL must start with https:// (Android blocks cleartext HTTP traffic)."
+            exit 1
+          fi
+          if [[ "$CLEAN_URL" == *"localhost"* || "$CLEAN_URL" == *"127.0.0.1"* || "$CLEAN_URL" == *"0.0.0.0"* ]]; then
+            echo "::error::VITE_API_BASE_URL cannot point to localhost or 127.0.0.1 in a production Android APK."
+            exit 1
+          fi
+          if [[ "$CLEAN_URL" == *"ais-dev-"* || "$CLEAN_URL" == *"ais-pre-"* ]]; then
+            echo "::error::VITE_API_BASE_URL cannot be a temporary AI Studio preview URL (ais-dev-/ais-pre- returns a login page instead of JSON). Use your deployed public HTTPS backend URL."
+            exit 1
+          fi
+          echo "Building Android web bundle with HTTPS API base URL: $CLEAN_URL"
+          if HEALTH_JSON=$(curl -fsSL --max-time 15 "$CLEAN_URL/api/health" 2>/dev/null); then
+            if echo "$HEALTH_JSON" | grep -q '"ok":true'; then
+              echo "Backend health check passed: $HEALTH_JSON"
+              if ! echo "$HEALTH_JSON" | grep -q '"hasGeminiKey":true'; then
+                echo "::error::Backend is reachable, but GEMINI_API_KEY is not configured on the server yet. Set GEMINI_API_KEY on your backend host (Render / Cloud Run) and re-run this workflow."
+                exit 1
               fi
             else
-              echo "::warning::Could not reach $CLEAN_URL/api/health right now (service may be cold-starting or not yet deployed)."
+              echo "::error::URL responded, but did not return valid /api/health JSON (it may be a login/web page instead of the deployed backend)."
+              exit 1
             fi
+          else
+            echo "::warning::Could not reach $CLEAN_URL/api/health right now (the host may be waking up from sleep). Proceeding with build."
           fi
           VITE_API_BASE_URL="$CLEAN_URL" npm run build
 

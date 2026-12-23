@@ -17,15 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AIMode, ChatMessage, ChatThread, Language, Madhab } from '../../types/app';
-import {
-  ApiError,
-  type ApiErrorCode,
-  getApiBaseUrl,
-  isApiBaseConfigured,
-  postApiJson,
-  saveApiBaseUrl,
-  testApiHealth,
-} from '../../lib/apiBase';
+import { ApiError, postApiJson } from '../../lib/apiBase';
 import {
   getNativeVoiceBridge,
   getVoiceWindow,
@@ -233,7 +225,6 @@ export const IslamicAIChat: React.FC<Props> = ({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [errorCode, setErrorCode] = useState<ApiErrorCode | null>(null);
   const [lastFailedRequest, setLastFailedRequest] = useState<{
     text: string;
     mode: AIMode;
@@ -247,10 +238,6 @@ export const IslamicAIChat: React.FC<Props> = ({
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
-  const [serverUrlInput, setServerUrlInput] = useState<string>(() => getApiBaseUrl());
-  const [serverConfigured, setServerConfigured] = useState<boolean>(() => isApiBaseConfigured());
-  const [testingServer, setTestingServer] = useState(false);
-  const [serverTestMsg, setServerTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -317,7 +304,6 @@ export const IslamicAIChat: React.FC<Props> = ({
   const createNewChat = () => {
     setActiveThreadId(null);
     setErrorMsg(null);
-    setErrorCode(null);
     setLastFailedRequest(null);
     setShowSidebarPanel(false);
   };
@@ -606,7 +592,6 @@ export const IslamicAIChat: React.FC<Props> = ({
 
     const chosenMode = overrideMode ?? mode;
     setErrorMsg(null);
-    setErrorCode(null);
     if (!retryTarget) setInput('');
 
     let targetThreadId = retryTarget?.threadId || activeThreadId;
@@ -696,9 +681,11 @@ export const IslamicAIChat: React.FC<Props> = ({
         ),
       );
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : 'server';
+      if (err instanceof ApiError && err.code === 'aborted') {
+        setErrorMsg(null);
+        return;
+      }
       const errText = err instanceof Error ? err.message : 'Something went wrong.';
-      setErrorCode(code);
       setErrorMsg(errText);
       if (targetThreadId) {
         setLastFailedRequest({
@@ -715,14 +702,6 @@ export const IslamicAIChat: React.FC<Props> = ({
       setLoading(false);
     }
   };
-
-  const showServerConfigBox =
-    !serverConfigured ||
-    errorCode === 'missing-base' ||
-    errorCode === 'preview-url' ||
-    errorCode === 'html-response' ||
-    errorCode === 'invalid-json' ||
-    errorCode === 'network';
 
   return (
     <div className="flex flex-col gap-4 h-[calc(100vh-10.5rem)] min-h-[580px]">
@@ -1055,24 +1034,15 @@ export const IslamicAIChat: React.FC<Props> = ({
             </div>
           )}
 
-          {(errorMsg || !serverConfigured) && (
+          {errorMsg && (
             <div
               dir={chatLang === 'en' ? 'ltr' : 'rtl'}
-              className={`rounded-xl px-4 py-3 border text-xs md:text-sm space-y-3 ${
-                errorMsg
-                  ? 'bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-200'
-                  : 'bg-amber-500/10 border-amber-500/25 text-amber-900 dark:text-amber-200'
-              } ${chatLang === 'ur' ? 'font-urdu leading-loose' : ''}`}
+              className={`rounded-xl px-4 py-3 bg-rose-500/10 border border-rose-500/25 text-xs md:text-sm text-rose-800 dark:text-rose-200 ${
+                chatLang === 'ur' ? 'font-urdu leading-loose' : ''
+              }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <span className="flex-1 min-w-[200px]">
-                  {errorMsg ||
-                    (chatLang === 'ur'
-                      ? 'اس اینڈرائیڈ APK میں ابھی AI بیک اینڈ سرور URL سیٹ نہیں ہے۔ نیچے اپنا پبلش شدہ HTTPS سرور لنک درج کر کے منسلک کریں:'
-                      : chatLang === 'ar'
-                        ? 'لم يتم ضبط رابط خادم AI في تطبيق Android بعد. أدخل رابط HTTPS المنشور أدناه للاتصال:'
-                        : 'No AI backend URL is configured in this Android APK yet. Connect your deployed public HTTPS backend URL below:')}
-                </span>
+                <span className="flex-1 min-w-[200px]">{errorMsg}</span>
                 {lastFailedRequest && !loading && (
                   <button
                     type="button"
@@ -1082,77 +1052,12 @@ export const IslamicAIChat: React.FC<Props> = ({
                         history: lastFailedRequest.history,
                       })
                     }
-                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer shrink-0"
+                    className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer shrink-0"
                   >
                     {chatLang === 'ur' ? 'دوبارہ کوشش کریں' : chatLang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
                   </button>
                 )}
               </div>
-
-              {showServerConfigBox && (
-                <div className="pt-2.5 border-t border-current/15 space-y-2">
-                  <p className="text-[11px] opacity-90">
-                    {chatLang === 'ur'
-                      ? 'اپنا پبلش شدہ پبلک HTTPS سرور لنک یہاں درج کر کے ٹیسٹ کریں (API کلید نہیں، صرف سرور URL):'
-                      : chatLang === 'ar'
-                        ? 'أدخل رابط خادمك المنشور (https://) واختبره هنا (ليس مفتاح API):'
-                        : 'Paste your published public HTTPS backend URL below to test & connect immediately (server URL only, never an API key):'}
-                  </p>
-                  <div className="flex flex-wrap gap-2" dir="ltr">
-                    <input
-                      type="url"
-                      value={serverUrlInput}
-                      onChange={(e) => setServerUrlInput(e.target.value)}
-                      placeholder="https://your-service.run.app"
-                      className="flex-1 min-w-[200px] rounded-lg bg-white dark:bg-[#0F2420] border border-emerald-900/20 dark:border-[#C89B3C]/25 px-3 py-2 text-xs text-[#0F241D] dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-600/40"
-                    />
-                    <button
-                      type="button"
-                      disabled={testingServer || !serverUrlInput.trim()}
-                      onClick={async () => {
-                        setTestingServer(true);
-                        setServerTestMsg(null);
-                        const result = await testApiHealth(serverUrlInput, chatLang);
-                        if (result.ok && result.normalizedUrl) {
-                          saveApiBaseUrl(result.normalizedUrl);
-                          setServerUrlInput(result.normalizedUrl);
-                          setServerConfigured(true);
-                          setErrorMsg(null);
-                          setErrorCode(null);
-                        }
-                        setServerTestMsg({ ok: result.ok, text: result.message });
-                        setTestingServer(false);
-                      }}
-                      className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
-                    >
-                      {testingServer
-                        ? chatLang === 'ur'
-                          ? 'چیک ہو رہا ہے...'
-                          : chatLang === 'ar'
-                            ? 'جاري الفحص...'
-                            : 'Testing...'
-                        : chatLang === 'ur'
-                          ? 'ٹیسٹ اور محفوظ کریں'
-                          : chatLang === 'ar'
-                            ? 'اختبار وحفظ'
-                            : 'Test & Save'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {serverTestMsg && (
-            <div
-              dir={chatLang === 'en' ? 'ltr' : 'rtl'}
-              className={`rounded-xl px-4 py-2.5 text-xs border ${
-                serverTestMsg.ok
-                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-900 dark:text-emerald-200'
-                  : 'bg-amber-500/10 border-amber-500/25 text-amber-900 dark:text-amber-200'
-              } ${chatLang === 'ur' ? 'font-urdu leading-loose' : ''}`}
-            >
-              {serverTestMsg.text}
             </div>
           )}
 

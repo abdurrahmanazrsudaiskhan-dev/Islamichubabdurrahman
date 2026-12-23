@@ -1,17 +1,15 @@
 import type { Language } from '../types/app';
 
 /**
- * Builds backend API URLs so the app works reliably across:
- *  - Web / hosted server (same-origin relative "/api/...")
- *  - Standalone Capacitor Android APK/AAB (set VITE_API_BASE_URL to your live HTTPS server URL)
+ * Builds backend API URLs cleanly:
+ *  - Web / hosted server: same-origin relative "/api/..."
+ *  - Standalone Capacitor Android APK/AAB: baked-in build-time VITE_API_BASE_URL (live HTTPS server)
  */
 const RAW_ENV_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '';
-const ENV_NORMALIZED_BASE = RAW_ENV_BASE.trim().replace(/\/+$/, '');
-const STORAGE_KEY_API_BASE = 'iw_api_base_url';
+const ENV_NORMALIZED_BASE = RAW_ENV_BASE.trim().replace(/\/+$/, '').replace(/\/api$/, '');
 
 export type ApiErrorCode =
   | 'missing-base'
-  | 'preview-url'
   | 'html-response'
   | 'network'
   | 'timeout'
@@ -32,12 +30,12 @@ export class ApiError extends Error {
   }
 }
 
-export function isTemporaryPreviewHost(hostname: string): boolean {
+function isTemporaryPreviewHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
   return lower.includes('ais-dev-') || lower.includes('ais-pre-');
 }
 
-export function isLocalhostHost(hostname: string): boolean {
+function isLocalhostHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
   return lower === 'localhost' || lower === '127.0.0.1' || lower === '0.0.0.0' || lower === '::1';
 }
@@ -58,72 +56,29 @@ export function isNativeAndroidApp(): boolean {
   );
 }
 
-export function normalizeAndValidateServerUrl(raw: string): string | null {
-  const trimmed = raw.trim().replace(/\/+$/, '');
-  if (!trimmed) return null;
+function normalizeBuildTimeServerUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '').replace(/\/api$/, '');
+  if (!trimmed) return '';
   try {
     const parsed = new URL(trimmed);
     const isHttps = parsed.protocol === 'https:';
     const isLocalHttp = parsed.protocol === 'http:' && parsed.hostname === 'localhost';
-    if (!isHttps && !isLocalHttp) return null;
-    if (parsed.username || parsed.password) return null;
-    if (isTemporaryPreviewHost(parsed.hostname)) return null;
-    // Never allow localhost inside a standalone Android APK
-    if (isNativeAndroidApp() && isLocalhostHost(parsed.hostname)) return null;
+    if (!isHttps && !isLocalHttp) return '';
+    if (parsed.username || parsed.password) return '';
+    if (isTemporaryPreviewHost(parsed.hostname)) return '';
+    if (isNativeAndroidApp() && isLocalhostHost(parsed.hostname)) return '';
     return parsed.origin;
-  } catch {
-    return null;
-  }
-}
-
-function readSavedBase(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY_API_BASE) || '';
-    return normalizeAndValidateServerUrl(stored) || '';
   } catch {
     return '';
   }
 }
 
-export function saveApiBaseUrl(rawUrl: string): string | null {
-  const valid = normalizeAndValidateServerUrl(rawUrl);
-  if (!valid) return null;
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(STORAGE_KEY_API_BASE, valid);
-    } catch {
-      // ignore storage errors
-    }
-  }
-  return valid;
-}
-
-export function clearSavedApiBaseUrl(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(STORAGE_KEY_API_BASE);
-  } catch {
-    // ignore storage errors
-  }
-}
-
 export function getApiBaseUrl(): string {
-  const saved = readSavedBase();
-  if (saved) return saved;
-  return normalizeAndValidateServerUrl(ENV_NORMALIZED_BASE) || '';
-}
-
-export function getApiBaseSource(): 'saved' | 'env' | 'same-origin' | 'none' {
-  if (readSavedBase()) return 'saved';
-  if (normalizeAndValidateServerUrl(ENV_NORMALIZED_BASE)) return 'env';
-  if (!isNativeAndroidApp()) return 'same-origin';
-  return 'none';
+  return normalizeBuildTimeServerUrl(ENV_NORMALIZED_BASE);
 }
 
 export function isApiBaseConfigured(): boolean {
-  const base = getApiBaseUrl();
-  if (base) return true;
+  if (getApiBaseUrl()) return true;
   return !isNativeAndroidApp();
 }
 
@@ -133,152 +88,20 @@ export function apiUrl(path: string): string {
   return base ? `${base}${cleanPath}` : cleanPath;
 }
 
-export async function testApiHealth(
-  rawUrl: string,
-  lang: Language = 'en',
-): Promise<{ ok: boolean; normalizedUrl?: string; message: string }> {
-  const trimmed = rawUrl.trim();
-  try {
-    const candidate = new URL(trimmed);
-    if (isTemporaryPreviewHost(candidate.hostname)) {
-      return {
-        ok: false,
-        message:
-          lang === 'ur'
-            ? 'یہ عارضی AI Studio پریویو لنک ہے جو لاگ اِن صفحہ واپس کرتا ہے۔ براہِ کرم اپنا پبلک Cloud Run HTTPS لنک درج کریں۔'
-            : lang === 'ar'
-              ? 'هذا رابط معاينة مؤقت من AI Studio يُرجع صفحة تسجيل دخول. يرجى إدخال رابط خادم Cloud Run العام.'
-              : 'This is a temporary AI Studio preview URL (it requires login and returns HTML). Please enter your deployed public HTTPS backend URL.',
-      };
-    }
-    if (isNativeAndroidApp() && isLocalhostHost(candidate.hostname)) {
-      return {
-        ok: false,
-        message:
-          lang === 'ur'
-            ? 'اینڈرائیڈ APK میں localhost کام نہیں کرتا۔ براہِ کرم لائیو https:// سرور لنک درج کریں۔'
-            : lang === 'ar'
-              ? 'لا يعمل localhost داخل تطبيق Android. يرجى إدخال رابط https:// عام.'
-              : 'localhost cannot be reached from an Android APK. Please enter your live https:// backend URL.',
-      };
-    }
-  } catch {
-    // fall through to invalid URL message below
-  }
-
-  const valid = normalizeAndValidateServerUrl(rawUrl);
-  if (!valid) {
-    return {
-      ok: false,
-      message:
-        lang === 'ur'
-          ? 'براہِ کرم درست https:// سرور لنک لکھیں۔'
-          : lang === 'ar'
-            ? 'يرجى إدخال رابط خادم https:// صحيح.'
-            : 'Please enter a valid https:// server URL.',
-    };
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
-  try {
-    const res = await fetch(`${valid}/api/health`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    const text = (await res.text()).trim();
-    if (text.startsWith('<') || !text) {
-      return {
-        ok: false,
-        message:
-          lang === 'ur'
-            ? 'اس لنک سے AI سرور کا JSON جواب نہیں ملا (یہ پریویو یا لاگ اِن صفحہ ہو سکتا ہے)۔ براہِ کرم پبلش شدہ پبلک HTTPS لنک استعمال کریں۔'
-            : lang === 'ar'
-              ? 'لم يُرجع هذا الرابط استجابة JSON صالحة (قد يكون رابط معاينة أو تسجيل دخول). استخدم الرابط العام المنشور.'
-              : 'This URL returned a web/login page instead of JSON. Please use your published public HTTPS backend URL.',
-      };
-    }
-    const json = JSON.parse(text) as { ok?: boolean; hasGeminiKey?: boolean };
-    if (!res.ok || !json.ok) {
-      return {
-        ok: false,
-        message:
-          lang === 'ur'
-            ? 'سرور آن لائن نہیں ملا یا غلط جواب آیا۔'
-            : lang === 'ar'
-              ? 'الخادم لم يُرجع حالة جاهزة.'
-              : 'Server did not return a healthy status.',
-      };
-    }
-    if (!json.hasGeminiKey) {
-      return {
-        ok: false,
-        message:
-          lang === 'ur'
-            ? 'سرور مل گیا ہے، لیکن اس سرور پر GEMINI_API_KEY سیٹ نہیں ہے۔'
-            : lang === 'ar'
-              ? 'تم الاتصال بالخادم، لكن GEMINI_API_KEY غير مضبوط على الخادم.'
-              : 'Connected to the server, but GEMINI_API_KEY is not set on the server.',
-      };
-    }
-    return {
-      ok: true,
-      normalizedUrl: valid,
-      message:
-        lang === 'ur'
-          ? 'ماشاءاللہ! AI سرور کامیابی سے منسلک ہو گیا۔'
-          : lang === 'ar'
-            ? 'تم الاتصال بخادم الذكاء الاصطناعي بنجاح!'
-            : 'Connected to Islamic World AI server successfully!',
-    };
-  } catch {
-    clearTimeout(timer);
-    return {
-      ok: false,
-      message:
-        lang === 'ur'
-          ? 'اس لنک سے رابطہ نہیں ہو سکا۔ انٹرنیٹ اور لنک دوبارہ چیک کریں۔'
-          : lang === 'ar'
-            ? 'تعذر الاتصال بهذا الرابط. تحقق من الإنترنت والرابط.'
-            : 'Could not reach this server URL. Check your internet connection and URL.',
-    };
-  }
-}
-
-function getFriendlyError(
-  kind: ApiErrorCode,
-  lang: Language,
-  status?: number,
-): string {
-  if (kind === 'missing-base') {
+function getFriendlyError(kind: ApiErrorCode, lang: Language): string {
+  if (kind === 'missing-base' || kind === 'html-response' || kind === 'invalid-json' || kind === 'server') {
     return lang === 'ur'
-      ? 'اس اینڈرائیڈ APK میں AI سرور کا لنک (VITE_API_BASE_URL) سیٹ نہیں ہے۔ براہِ کرم APK بناتے وقت اپنا لائیو HTTPS بیک اینڈ URL شامل کریں یا نیچے درج کر کے ٹیسٹ کریں۔'
+      ? 'اس وقت اسلامی AI سروس سے رابطہ ممکن نہیں۔ براہِ کرم انٹرنیٹ کنکشن چیک کریں اور تھوڑی دیر بعد دوبارہ کوشش کریں۔'
       : lang === 'ar'
-        ? 'لم يتم ضبط رابط خادم الذكاء الاصطناعي (VITE_API_BASE_URL) في ملف APK هذا. يرجى تضمين رابط HTTPS للخادم عند بناء التطبيق أو إدخاله أدناه.'
-        : 'AI server URL (VITE_API_BASE_URL) is not configured for this Android APK build. Set your live HTTPS backend URL in GitHub Actions variables and rebuild the APK, or connect it below.';
-  }
-  if (kind === 'preview-url') {
-    return lang === 'ur'
-      ? 'عارضی پریویو لنک اینڈرائیڈ APK میں کام نہیں کرتا۔ براہِ کرم اپنا لائیو Cloud Run HTTPS لنک استعمال کریں۔'
-      : lang === 'ar'
-        ? 'رابط المعاينة المؤقت لا يعمل داخل تطبيق Android. استخدم رابط Cloud Run العام.'
-        : 'Temporary preview URLs cannot be used from the Android APK. Please use your deployed public HTTPS backend URL.';
-  }
-  if (kind === 'html-response' || kind === 'invalid-json') {
-    return lang === 'ur'
-      ? 'AI سرور سے JSON کے بجائے ویب صفحہ موصول ہوا۔ براہِ کرم چیک کریں کہ بیک اینڈ سرور آن لائن ہے اور API لنک درست ہے۔'
-      : lang === 'ar'
-        ? 'أعاد الخادم صفحة ويب بدلاً من استجابة JSON. يرجى التحقق من أن خادم الـ API يعمل وأن الرابط صحيح.'
-        : 'The AI server returned a web page instead of a valid JSON response. Please verify the backend API URL is live and reachable.';
+        ? 'خدمة الذكاء الاصطناعي غير متاحة حالياً. يرجى التحقق من اتصال الإنترنت والمحاولة بعد قليل.'
+        : 'The Islamic AI service is currently unavailable. Please check your internet connection and try again shortly.';
   }
   if (kind === 'timeout') {
     return lang === 'ur'
-      ? 'سرور سے جواب آنے میں زیادہ وقت لگ گیا۔ براہِ کرم انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔'
+      ? 'جواب آنے میں زیادہ وقت لگ گیا۔ براہِ کرم اپنا انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔'
       : lang === 'ar'
         ? 'استغرقت الاستجابة وقتاً طويلاً. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.'
-        : 'The AI request timed out. Please check your internet connection and try again.';
+        : 'The request took too long to respond. Please check your internet connection and try again.';
   }
   if (kind === 'aborted') {
     return lang === 'ur'
@@ -289,23 +112,16 @@ function getFriendlyError(
   }
   if (kind === 'rate-limit') {
     return lang === 'ur'
-      ? 'بہت زیادہ سوالات موصول ہوئے۔ براہِ کرم ایک منٹ انتظار کر کے دوبارہ کوشش کریں۔'
+      ? 'آپ نے مختصر وقت میں بہت زیادہ سوالات پوچھ لیے ہیں۔ براہِ کرم ایک منٹ انتظار کر کے دوبارہ کوشش کریں۔'
       : lang === 'ar'
-        ? 'تم إرسال عدد كبير من الطلبات. يرجى الانتظار دقيقة والمحاولة مرة أخرى.'
-        : 'Too many requests right now. Please wait a moment and try again.';
-  }
-  if (kind === 'network') {
-    return lang === 'ur'
-      ? 'AI سرور سے رابطہ نہیں ہو سکا۔ براہِ کرم اپنا انٹرنیٹ کنکشن اور سرور لنک چیک کر کے دوبارہ کوشش کریں۔'
-      : lang === 'ar'
-        ? 'تعذر الاتصال بخادم الذكاء الاصطناعي. يرجى التحقق من اتصالك بالإنترنت ورابط الخادم.'
-        : 'Could not connect to the Islamic AI server. Please check your internet connection and backend URL, then try again.';
+        ? 'تم إرسال عدد كبير من الأسئلة في وقت قصير. يرجى الانتظار دقيقة والمحاولة مرة أخرى.'
+        : 'You have sent several questions quickly. Please wait a minute and try again.';
   }
   return lang === 'ur'
-    ? `AI سرور پر عارضی مسئلہ آیا (${status || 500})۔ براہِ کرم تھوڑی دیر بعد دوبارہ کوشش کریں۔`
+    ? 'انٹرنیٹ کنکشن میں مسئلہ ہے۔ براہِ کرم انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔'
     : lang === 'ar'
-      ? `حدث خطأ مؤقت في خادم الذكاء الاصطناعي (${status || 500}). يرجى المحاولة بعد قليل.`
-      : `The AI server encountered an issue (${status || 500}). Please try again shortly.`;
+      ? 'تعذر الاتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى.'
+      : 'Could not connect right now. Please check your internet connection and try again.';
 }
 
 async function performSinglePost<T>(
@@ -367,7 +183,7 @@ async function performSinglePost<T>(
     contentType.includes('text/html');
 
   if (looksLikeHtml) {
-    throw new ApiError('html-response', getFriendlyError('html-response', language, res.status), res.status);
+    throw new ApiError('html-response', getFriendlyError('html-response', language), res.status);
   }
 
   let data: (T & { error?: string }) | null = null;
@@ -375,22 +191,29 @@ async function performSinglePost<T>(
     try {
       data = JSON.parse(trimmed) as T & { error?: string };
     } catch {
-      throw new ApiError('invalid-json', getFriendlyError('invalid-json', language, res.status), res.status);
+      throw new ApiError('invalid-json', getFriendlyError('invalid-json', language), res.status);
     }
   }
 
   if (!res.ok) {
-    const serverMsg =
-      data && typeof data === 'object' && typeof data.error === 'string' && data.error.trim()
-        ? data.error.trim()
-        : getFriendlyError(res.status === 429 ? 'rate-limit' : 'server', language, res.status);
-    const code: ApiErrorCode =
-      res.status === 429 ? 'rate-limit' : res.status === 504 ? 'timeout' : 'server';
-    throw new ApiError(code, serverMsg, res.status);
+    const rawErr =
+      data && typeof data === 'object' && typeof data.error === 'string' ? data.error.trim() : '';
+    const isInternalConfigMsg = /GEMINI_API_KEY|VITE_API_BASE_URL|Cloud Run|Secrets|API key/i.test(rawErr);
+    if (res.status === 429) {
+      throw new ApiError('rate-limit', getFriendlyError('rate-limit', language), res.status);
+    }
+    if (res.status === 504) {
+      throw new ApiError('timeout', getFriendlyError('timeout', language), res.status);
+    }
+    const friendly =
+      rawErr && !isInternalConfigMsg && res.status >= 400 && res.status < 500
+        ? rawErr
+        : getFriendlyError('server', language);
+    throw new ApiError('server', friendly, res.status);
   }
 
   if (!data || typeof data !== 'object') {
-    throw new ApiError('invalid-json', getFriendlyError('invalid-json', language, res.status), res.status);
+    throw new ApiError('invalid-json', getFriendlyError('invalid-json', language), res.status);
   }
 
   return data;
@@ -403,7 +226,6 @@ export async function postApiJson<T>(
   timeoutMs = 55000,
   externalSignal?: AbortSignal,
 ): Promise<T> {
-  // Never fetch relative "/api/..." inside a local Capacitor Android shell where it resolves to index.html
   if (!isApiBaseConfigured()) {
     throw new ApiError('missing-base', getFriendlyError('missing-base', language));
   }
@@ -412,7 +234,7 @@ export async function postApiJson<T>(
   try {
     return await performSinglePost<T>(targetUrl, body, language, timeoutMs, externalSignal);
   } catch (err) {
-    // One automatic retry for transient 502/503 upstream blips (never retries 4xx, rate limits, or aborts)
+    // One automatic retry for transient 502/503 upstream hiccups
     if (
       err instanceof ApiError &&
       err.code === 'server' &&
