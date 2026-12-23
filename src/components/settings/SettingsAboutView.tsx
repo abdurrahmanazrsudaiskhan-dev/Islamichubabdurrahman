@@ -1,22 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Check,
   CheckCircle2,
   ChevronDown,
   Download,
   Moon,
   Sun,
   Trash2,
-  Type,
 } from 'lucide-react';
 import type { AppPreferences, DashboardWidgets, Language, Madhab } from '../../types/app';
 import { clearAllAppStorage, readStorage, writeStorage } from '../../lib/storage';
-import {
-  ARABIC_FONTS,
-  ENGLISH_FONTS,
-  type FontOption,
-  URDU_FONTS,
-} from '../../lib/fonts';
 import { getDisplayHijriDate } from '../../lib/prayerUtils';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { isNativeAndroidApp } from '../../lib/apiBase';
@@ -24,9 +16,9 @@ import { HARAMAIN_PHOTOS } from '../../data/haramainGallery';
 import {
   ArchMotifDivider,
   BrandEmblem,
-  CraftIconBadge,
   TactileSwitch,
 } from '../common/UIPrimitives';
+import { GlobalFontManager } from './GlobalFontManager';
 
 const SETTINGS_HERO_PHOTO = '/src/assets/images/madinah_arches_dusk_1797940569403.jpg';
 const CREDITS_BACKDROP_PHOTO = '/src/assets/images/makkah_colonnade_dawn_1797940570014.jpg';
@@ -38,65 +30,6 @@ interface Props {
   onUpdatePrefs: (patch: Partial<AppPreferences>) => void;
   onResetApp: () => void;
 }
-
-const FontPickerGrid: React.FC<{
-  title: string;
-  options: FontOption[];
-  selectedId: string;
-  rtl?: boolean;
-  onSelect: (id: string) => void;
-}> = ({ title, options, selectedId, rtl = false, onSelect }) => (
-  <div className="space-y-3">
-    <h4 className="text-sm font-bold text-[#163026] dark:text-[#E6CC8A] px-0.5">{title}</h4>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-      {options.map((font) => {
-        const active = selectedId === font.id;
-        return (
-          <button
-            key={font.id}
-            type="button"
-            onClick={() => onSelect(font.id)}
-            className={`text-start rounded-2xl p-4 sm:p-5 min-h-[112px] border transition-colors cursor-pointer active:scale-[0.99] flex flex-col justify-between gap-3 ${
-              active
-                ? 'bg-[#F8F3E6] dark:bg-[#1C332B] border-[#A6833A] dark:border-[#C9A75A] shadow-sm'
-                : 'bg-[#F2EDE2]/80 dark:bg-[#11201A] border-[#163026]/12 dark:border-[#C9A75A]/15 hover:border-[#A6833A]/45'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2.5 w-full">
-              <div className="min-w-0">
-                <span className="block text-xs font-bold text-[#163026] dark:text-[#EFECE4] leading-snug">
-                  {font.label}
-                </span>
-                <span className="block text-[11px] text-[#5A6D64] dark:text-[#A9B2AA] mt-0.5">
-                  {font.nativeLabel} · {font.license}
-                </span>
-              </div>
-              {active && (
-                <span className="w-6 h-6 rounded-full bg-[#1B4D3E] dark:bg-[#C9A75A] text-[#FAF4E4] dark:text-[#0E1B16] inline-flex items-center justify-center shrink-0">
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                </span>
-              )}
-            </div>
-            <p
-              dir={rtl ? 'rtl' : 'ltr'}
-              style={{
-                fontFamily: font.cssFamily,
-                fontSynthesis: font.isNastaliq ? 'none' : undefined,
-                wordSpacing: font.isNastaliq ? '0.26em' : rtl ? '0.08em' : undefined,
-                lineHeight: font.isNastaliq ? 2.45 : rtl ? 2.0 : 1.55,
-              }}
-              className={`text-[16.5px] sm:text-[17.5px] text-[#163026] dark:text-[#EFECE4] ${
-                rtl ? 'text-right' : 'text-left'
-              }`}
-            >
-              {font.sample}
-            </p>
-          </button>
-        );
-      })}
-    </div>
-  </div>
-);
 
 const DualHaramainPreview: React.FC = () => {
   const [errA, setErrA] = useState(false);
@@ -408,49 +341,8 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
         </div>
       </section>
 
-      {/* Font Studio (Urdu, Arabic, English) */}
-      <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-7">
-        <div className="flex items-start gap-4">
-          <CraftIconBadge size="md" delaySec={1.6}>
-            <Type className="w-5 h-5" />
-          </CraftIconBadge>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-bold text-[#163026] dark:text-[#EFECE4] leading-snug">
-              {t.settings.fontStudioTitle}
-            </h3>
-            <p className="mt-1 text-xs sm:text-sm text-[#43574E] dark:text-[#B8B3A6] leading-relaxed">
-              {t.settings.fontStudioSubtitle}
-            </p>
-          </div>
-        </div>
-
-        <FontPickerGrid
-          title={t.settings.urduFontLabel}
-          options={URDU_FONTS}
-          selectedId={prefs.urduFont}
-          rtl
-          onSelect={(id) => onUpdatePrefs({ urduFont: id })}
-        />
-
-        <ArchMotifDivider />
-
-        <FontPickerGrid
-          title={t.settings.arabicFontLabel}
-          options={ARABIC_FONTS}
-          selectedId={prefs.arabicFont}
-          rtl
-          onSelect={(id) => onUpdatePrefs({ arabicFont: id })}
-        />
-
-        <ArchMotifDivider />
-
-        <FontPickerGrid
-          title={t.settings.englishFontLabel}
-          options={ENGLISH_FONTS}
-          selectedId={prefs.englishFont}
-          onSelect={(id) => onUpdatePrefs({ englishFont: id })}
-        />
-      </section>
+      {/* Complete Global Font Management System */}
+      <GlobalFontManager language={prefs.language} />
 
       {/* Makkah & Madinah Photography Collection */}
       <section className="craft-paper rounded-3xl p-5 sm:p-6 space-y-4">
@@ -513,28 +405,24 @@ export const SettingsAboutView: React.FC<Props> = ({ prefs, onUpdatePrefs, onRes
               ? 'الخطوط المدمجة والخدمات'
               : 'Bundled Offline Fonts & Services'}
         </h3>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Mehr Nastaliq Web v2.00 (Licensed CC BY-SA 4.0):</strong> Muhammad Zeeshan Nasar, following the calligraphy of Nasrullah Mehr — Mehr Type &amp; CSaLT ITU Lahore, Pakistan.</p>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Nafees Nastaleeq v1.02 (Free Licensed):</strong> Center for Language Engineering (CLE / CRULP), Lahore, Pakistan.</p>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Free Google Fonts Urdu (SIL OFL 1.1, Offline Bundled):</strong> Noto Nastaliq Urdu, Gulzar Nastaliq, Vazirmatn, IBM Plex Sans Arabic, Lateef, Harmattan, Noto Naskh Arabic.</p>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Note on Jameel Noori Nastaleeq:</strong> Jameel Noori Nastaleeq is proprietary and cannot be legally redistributed inside this app. Authentic licensed Nastaliq and free Google Urdu fonts are bundled locally for 100% offline use.</p>
-        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Arabic &amp; English Offline Fonts (SIL OFL 1.1):</strong> Amiri, Scheherazade New, Noto Naskh Arabic, Plus Jakarta Sans, Inter.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Mehr Nastaliq Web v2.00 (CC BY-SA 4.0):</strong> Muhammad Zeeshan Nasar / Nasrullah Mehr — Mehr Type &amp; CSaLT ITU Lahore.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">IranNastaliq (SIL OFL 1.1):</strong> Bundled locally as <span dir="ltr" className="font-mono-num">iran-nastaliq-web.woff2</span>.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Al Battar (GPL v2 — Arabeyes):</strong> Bundled locally as <span dir="ltr" className="font-mono-num">ae-al-battar.ttf</span>.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Additional Bundled Free Offline Fonts:</strong> Nafees Nastaleeq (CLE/CRULP), Noto Nastaliq Urdu, Gulzar, Vazirmatn, IBM Plex Sans Arabic, Lateef, Harmattan, Noto Naskh Arabic, Amiri, Scheherazade New, Plus Jakarta Sans, Inter.</p>
+        <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">Proprietary / Personal-Use Fonts (Not Bundled):</strong> Urdu Emad Nastaliq, AA Sameer Sagar Nastaleeq, Arbfonts Samt 7017, Nabi, Deco Type Naskh, Khat-e-Sulas Shipped, Sarem Voice of Sindh, Islamic Two t@Blog3alm, Akram Unicode, and Mj Faten are intentionally not redistributed without permission. Users may import their own licensed font files via the Global Font Manager above.</p>
         <p>• <strong className="text-[#163026] dark:text-[#EFECE4]">APIs:</strong> Aladhan (prayer times), AlQuran Cloud (Quran &amp; audio), Overpass OSM (mosques), server-side AI endpoint.</p>
-        <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
-          <a
-            href="/fonts/MEHR-NASTALIQ-LICENSE.txt"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline"
-          >
-            Mehr Nastaliq License (CC BY-SA 4.0)
+        <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold">
+          <a href="/fonts/MEHR-NASTALIQ-LICENSE.txt" target="_blank" rel="noopener noreferrer" className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline">
+            Mehr Nastaliq (CC BY-SA 4.0)
           </a>
-          <a
-            href="/fonts/OFL-LICENSES.txt"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline"
-          >
-            All Font Licenses (OFL 1.1)
+          <a href="/fonts/IRANNASTALIQ-LICENSE.txt" target="_blank" rel="noopener noreferrer" className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline">
+            IranNastaliq (OFL 1.1)
+          </a>
+          <a href="/fonts/ALBATTAR-GPL-LICENSE.txt" target="_blank" rel="noopener noreferrer" className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline">
+            Al Battar (GPL v2)
+          </a>
+          <a href="/fonts/OFL-LICENSES.txt" target="_blank" rel="noopener noreferrer" className="text-[#1B4D3E] dark:text-[#E6CC8A] hover:underline">
+            All Font Licenses
           </a>
         </div>
         <div className="pt-3 flex flex-wrap items-center gap-5 text-xs sm:text-sm font-semibold">

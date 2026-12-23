@@ -38,7 +38,6 @@ import { fetchPrayerTimes } from './lib/prayerUtils';
 import {
   ARABIC_FONTS,
   ENGLISH_FONTS,
-  resolveFontFamily,
   sanitizeFontId,
   URDU_FONTS,
 } from './lib/fonts';
@@ -188,7 +187,7 @@ export default function App() {
     }
   };
 
-  // Sync theme, language, RTL direction, selected fonts, and Android status-bar color
+  // Sync theme, language, RTL direction, and Android status-bar color (fonts are managed globally by FontProvider)
   useEffect(() => {
     const html = document.documentElement;
     if (prefs.theme === 'dark') html.classList.add('dark');
@@ -196,10 +195,6 @@ export default function App() {
     html.lang = prefs.language;
     html.dir = t.dir;
     html.setAttribute('data-lang', prefs.language);
-    html.setAttribute('data-urdu-font', prefs.urduFont);
-    html.style.setProperty('--font-urdu', resolveFontFamily(URDU_FONTS, prefs.urduFont));
-    html.style.setProperty('--font-arabic', resolveFontFamily(ARABIC_FONTS, prefs.arabicFont));
-    html.style.setProperty('--font-en', resolveFontFamily(ENGLISH_FONTS, prefs.englishFont));
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', prefs.theme === 'dark' ? '#0E1B16' : '#F7F4EC');

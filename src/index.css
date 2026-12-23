@@ -14,6 +14,24 @@
 }
 
 @font-face {
+  font-family: "IranNastaliq";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/iran-nastaliq-web.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Al Battar";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ae-al-battar.ttf") format("truetype");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
   font-family: "Nafees Nastaleeq";
   font-style: normal;
   font-weight: 400 700;
@@ -211,8 +229,8 @@
   }
 
   html {
-    font-size: 15px;
-    font-family: var(--font-en);
+    font-size: calc(15px * var(--global-font-scale, 1));
+    font-family: var(--font-global, var(--font-en));
     background-color: var(--surface-canvas);
     color: var(--ink-primary);
     scroll-behavior: smooth;
@@ -220,7 +238,7 @@
 
   @media (min-width: 640px) {
     html {
-      font-size: 15.5px;
+      font-size: calc(15.5px * var(--global-font-scale, 1));
     }
   }
 
@@ -568,4 +586,87 @@ a,
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* =========================================================================
+   Centralized Global Font Management System Enforcement
+   Applies the selected font to ALL screens, headers, footers, nav bars,
+   forms, inputs, textareas, placeholders, buttons, tables, dialogs & cards
+   while preserving SVGs, icons, logos, monospace timers & font-preview cards.
+   ========================================================================= */
+html[data-global-active="true"] body,
+html[data-global-active="true"] h1,
+html[data-global-active="true"] h2,
+html[data-global-active="true"] h3,
+html[data-global-active="true"] h4,
+html[data-global-active="true"] h5,
+html[data-global-active="true"] h6,
+html[data-global-active="true"] p,
+html[data-global-active="true"] span,
+html[data-global-active="true"] a,
+html[data-global-active="true"] li,
+html[data-global-active="true"] label,
+html[data-global-active="true"] button,
+html[data-global-active="true"] input,
+html[data-global-active="true"] textarea,
+html[data-global-active="true"] select,
+html[data-global-active="true"] option,
+html[data-global-active="true"] table,
+html[data-global-active="true"] th,
+html[data-global-active="true"] td,
+html[data-global-active="true"] blockquote,
+html[data-global-active="true"] figcaption,
+html[data-global-active="true"] .font-urdu,
+html[data-global-active="true"] .font-arabic,
+html[data-global-active="true"] .font-display {
+  font-family: var(--font-global) !important;
+}
+
+html[data-global-active="true"] input::placeholder,
+html[data-global-active="true"] textarea::placeholder {
+  font-family: var(--font-global) !important;
+}
+
+/* Respect font-preview cards so each card renders in its own actual font */
+html[data-global-active="true"] [data-preserve-font="true"],
+html[data-global-active="true"] [data-preserve-font="true"] * {
+  font-family: inherit !important;
+}
+
+/* Preserve numeric tabular clocks & monospace readouts */
+html[data-global-active="true"] .font-mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+/* Never alter SVG icons, logos, or graphics */
+html[data-global-active="true"] svg,
+html[data-global-active="true"] svg * {
+  font-family: inherit;
+}
+
+/* Apply user's global line-spacing & tuned word-spacing without harming LTR Latin */
+html[data-global-active="true"] body {
+  line-height: var(--global-line-height, 1.85);
+}
+
+html[data-global-active="true"][data-font-nastaliq="true"] {
+  font-synthesis: none;
+  word-spacing: var(--global-word-spacing, 0.22em);
+}
+
+html[data-global-active="true"][data-font-nastaliq="true"] *,
+html[data-global-active="true"][data-font-nastaliq="true"] .font-bold,
+html[data-global-active="true"][data-font-nastaliq="true"] .font-semibold {
+  font-synthesis: none;
+}
+
+html[data-global-active="true"][data-font-nastaliq="true"] .font-bold,
+html[data-global-active="true"][data-font-nastaliq="true"] .font-semibold {
+  font-weight: 400;
+}
+
+html[data-global-active="true"][data-lang="ur"] p,
+html[data-global-active="true"][data-lang="ar"] p {
+  line-height: var(--global-line-height, 2.15);
+  word-spacing: var(--global-word-spacing, 0.14em);
 }

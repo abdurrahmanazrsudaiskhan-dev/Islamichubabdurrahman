@@ -1,6 +1,6 @@
-const CACHE_NAME = 'islamic-world-ai-shell-v7';
-const RUNTIME_CACHE = 'islamic-world-ai-runtime-v7';
-const API_CACHE = 'islamic-world-ai-api-v7';
+const CACHE_NAME = 'islamic-world-ai-shell-v8';
+const RUNTIME_CACHE = 'islamic-world-ai-runtime-v8';
+const API_CACHE = 'islamic-world-ai-api-v8';
 
 const CORE_ASSETS = [
   '/',
@@ -14,6 +14,10 @@ const CORE_ASSETS = [
   '/fonts/mehr-nastaliq-web.woff',
   '/fonts/mehr-nastaliq-web.ttf',
   '/fonts/MEHR-NASTALIQ-LICENSE.txt',
+  '/fonts/iran-nastaliq-web.woff2',
+  '/fonts/IRANNASTALIQ-LICENSE.txt',
+  '/fonts/ae-al-battar.ttf',
+  '/fonts/ALBATTAR-GPL-LICENSE.txt',
   '/fonts/OFL-LICENSES.txt',
   '/fonts/nafees-nastaleeq.ttf',
   '/fonts/noto-nastaliq-urdu-arabic-400-700.woff2',

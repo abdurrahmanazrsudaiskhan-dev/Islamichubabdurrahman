@@ -11,19 +11,29 @@ for crisp, reliable offline rendering in both web browsers and the Android APK.
    - Developed by: Mehr Type & Center for Speech and Language Technologies (CSaLT),
      Information Technology University (ITU), Lahore, Pakistan
    - License: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)
-     https://creativecommons.org/licenses/by-sa/4.0/
 
-2. Nafees Nastaleeq v1.02 (Urdu Nastaliq)
+2. IranNastaliq (Web Edition — Urdu/Persian Nastaliq)
+   - File: iran-nastaliq-web.woff2
+   - Full License: /fonts/IRANNASTALIQ-LICENSE.txt
+   - Source: https://github.com/font-store/font-IranNastaliq
+   - License: SIL Open Font License 1.1 (OFL-1.1)
+
+3. Al Battar (ae_AlBattar — Classical Arabic Naskh)
+   - File: ae-al-battar.ttf
+   - Full License: /fonts/ALBATTAR-GPL-LICENSE.txt
+   - Source: Arabeyes Project (ae_fonts_2.0, SourceForge / Debian fonts-arabeyes)
+   - License: GNU General Public License v2 (GPL v2)
+
+4. Nafees Nastaleeq v1.02 (Urdu Nastaliq)
    - File: nafees-nastaleeq.ttf
    - Source: Official release from Center for Language Engineering (CLE, formerly CRULP),
      Lahore, Pakistan (https://www.cle.org.pk/)
-   - License: Free to use and redistribute electronically under CLE/CRULP license terms
-     with attribution and without modifying/renaming under the reserved "Nafees"/"CRULP" name.
+   - License: Free electronic redistribution under CLE/CRULP license terms with attribution.
 
-3. SIL Open Font License 1.1 Fonts from Google Fonts (https://openfontlicense.org/)
+5. SIL Open Font License 1.1 Fonts from Google Fonts (https://openfontlicense.org/)
    - Noto Nastaliq Urdu (variable 400-700) — Copyright Google LLC
    - Gulzar (400) — Copyright The Gulzar Project Authors
-   - Vazirmatn (variable 400-700) — Copyright The Vazirmatn Project Authors (Saber Rastikerdar)
+   - Vazirmatn (variable 400-700) — Copyright The Vazirmatn Project Authors
    - IBM Plex Sans Arabic (400, 700) — Copyright IBM Corp.
    - Lateef (400, 700) — Copyright SIL International
    - Harmattan (400, 700) — Copyright SIL International
@@ -33,8 +43,16 @@ for crisp, reliable offline rendering in both web browsers and the Android APK.
    - Plus Jakarta Sans (variable 400-700) — Copyright Tokotype / Plus Jakarta Sans Project Authors
    - Inter (variable 400-700) — Copyright Rasmus Andersson / The Inter Project Authors
 
-Note on Jameel Noori Nastaleeq:
-Jameel Noori Nastaleeq is proprietary software and is not distributed under an
-open-source redistribution license. To comply with copyright law and Google Play
-Developer Policies, this app bundles Mehr Nastaliq Web (CC BY-SA 4.0),
-Nafees Nastaleeq, and free Google Fonts Urdu typefaces (SIL OFL 1.1) offline instead.
+Fonts NOT Bundled (Proprietary / Personal-Use-Only / Unverified Redistribution License):
+The following requested fonts are intentionally NOT bundled without valid redistribution
+permission. Users who own licensed copies may import them locally via "Import Custom Font":
+- Urdu Emad Nastaliq
+- AA Sameer Sagar Nastaleeq
+- Arbfonts Samt 7017
+- Nabi
+- Deco Type Naskh
+- Khat-e-Sulas Shipped
+- Sarem Voice of Sindh
+- Islamic Two t@Blog3alm
+- Akram Unicode
+- Mj Faten

@@ -24,8 +24,47 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('islamic_world_ai_v1_font_system');
+          if (!raw) return;
+          var fs = JSON.parse(raw);
+          var root = document.documentElement;
+          if (fs && fs.cssFamily) {
+            root.style.setProperty('--font-global', fs.cssFamily);
+            root.style.setProperty('--font-urdu', fs.cssFamily);
+            root.style.setProperty('--font-arabic', fs.cssFamily);
+            root.style.setProperty('--font-en', fs.cssFamily);
+            root.setAttribute('data-global-active', 'true');
+            root.setAttribute('data-global-font', fs.selectedFontId || '');
+            root.setAttribute('data-font-nastaliq', fs.isNastaliq ? 'true' : 'false');
+          }
+          if (fs && typeof fs.scale === 'number') {
+            root.style.setProperty('--global-font-scale', String(fs.scale));
+          }
+          if (fs && typeof fs.lineHeight === 'number') {
+            root.style.setProperty('--global-line-height', String(fs.lineHeight));
+          }
+          if (fs && fs.wordSpacing) {
+            root.style.setProperty('--global-word-spacing', fs.wordSpacing);
+          }
+          var prefsRaw = localStorage.getItem('islamic_world_ai_v1_prefs');
+          if (prefsRaw) {
+            var p = JSON.parse(prefsRaw);
+            if (p.theme === 'dark') root.classList.add('dark');
+            else if (p.theme === 'light') root.classList.remove('dark');
+            if (p.language === 'ur' || p.language === 'ar') {
+              root.lang = p.language;
+              root.dir = 'rtl';
+              root.setAttribute('data-lang', p.language);
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F4F7F5] text-[#0F241D] dark:bg-[#061210] dark:text-[#EAF3EF] antialiased selection:bg-emerald-600/20 selection:text-emerald-800 dark:selection:text-emerald-200">
+  <body class="bg-[#F7F4EC] text-[#163026] dark:bg-[#0E1B16] dark:text-[#EFECE4] antialiased selection:bg-emerald-600/20 selection:text-emerald-800 dark:selection:text-emerald-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
