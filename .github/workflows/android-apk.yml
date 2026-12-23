@@ -63,11 +63,14 @@ jobs:
         env:
           RAW_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL || '' }}
         run: |
-          CLEAN_URL="$(echo "$RAW_API_BASE_URL" | tr -d '[:space:]')"
+          CLEAN_URL="$(printf '%s' "$RAW_API_BASE_URL" | tr -d '[:space:]' | sed -E 's/^["'"'"']+//; s/["'"'"']+$//')"
           CLEAN_URL="${CLEAN_URL%/}"
+          CLEAN_URL="${CLEAN_URL%/api/health}"
+          CLEAN_URL="${CLEAN_URL%/api/ai/chat}"
           CLEAN_URL="${CLEAN_URL%/api}"
+          CLEAN_URL="${CLEAN_URL%/}"
           if [ -z "$CLEAN_URL" ]; then
-            echo "::error::VITE_API_BASE_URL is required before building the Android APK. Deploy the backend (see render.yaml or docs/CLOUD_RUN_DEPLOY.md), then add its live https:// URL under GitHub -> Settings -> Secrets and variables -> Actions -> Variables -> VITE_API_BASE_URL and re-run this workflow."
+            echo "::error::VITE_API_BASE_URL is empty. GitHub Actions checked Repository Variables -> VITE_API_BASE_URL (and Secrets fallback). Deploy server.ts first using render.yaml (free tier on Render) or docs/CLOUD_RUN_DEPLOY.md, then open GitHub -> Settings -> Secrets and variables -> Actions -> Variables -> New repository variable -> Name: VITE_API_BASE_URL, Value: your live https:// backend URL, and re-run this workflow."
             exit 1
           fi
           if [[ "$CLEAN_URL" != https://* ]]; then
@@ -83,7 +86,7 @@ jobs:
             exit 1
           fi
           echo "Building Android web bundle with HTTPS API base URL: $CLEAN_URL"
-          if HEALTH_JSON=$(curl -fsSL --max-time 15 "$CLEAN_URL/api/health" 2>/dev/null); then
+          if HEALTH_JSON=$(curl -fsSL --max-time 60 --retry 2 --retry-delay 5 --retry-all-errors "$CLEAN_URL/api/health" 2>/dev/null); then
             if echo "$HEALTH_JSON" | grep -q '"ok":true'; then
               echo "Backend health check passed: $HEALTH_JSON"
               if ! echo "$HEALTH_JSON" | grep -q '"hasGeminiKey":true'; then
@@ -95,9 +98,20 @@ jobs:
               exit 1
             fi
           else
-            echo "::warning::Could not reach $CLEAN_URL/api/health right now (the host may be waking up from sleep). Proceeding with build."
+            echo "::error::Could not reach $CLEAN_URL/api/health after retrying. Confirm your backend service is live and open $CLEAN_URL/api/health in a browser before rebuilding the APK."
+            exit 1
           fi
           VITE_API_BASE_URL="$CLEAN_URL" npm run build
+          echo "Verifying baked backend URL and zero leaked server SDK/keys in dist/..."
+          if ! grep -rqF "$CLEAN_URL" dist/assets/; then
+            echo "::error::VITE_API_BASE_URL was not embedded into dist/assets/. Check Vite build configuration."
+            exit 1
+          fi
+          if grep -rqE 'AIza[0-9A-Za-z_-]{20,}|@google/genai' dist/assets/; then
+            echo "::error::Security check failed: unexpected API key or server SDK reference found in dist/assets/."
+            exit 1
+          fi
+          echo "Production bundle verification passed."
 
       - name: Generate Capacitor 8 Android project (native API 36 / AGP 8.13 / Gradle 8.14)
         run: |

@@ -17,8 +17,8 @@ The standalone Android APK (`ai.islamicworld.app`) must connect to a **public HT
 2. On your phone browser, open **`https://dashboard.render.com`** and sign in with GitHub.
 3. Tap **New + → Blueprint**.
 4. Select your Islamic World AI GitHub repository (`render.yaml` is already included and auto-detected).
-5. When Render asks for **`GEMINI_API_KEY`**, get your key from **`https://aistudio.google.com/apikey`** and paste it securely into Render's secret field (keep `GEMINI_MODEL` as `gemini-3.5-flash-lite`).
-6. Tap **Apply / Create** and wait 2–4 minutes for the deploy to finish.
+5. Render will ask only for **`GEMINI_API_KEY`** — get your key from **`https://aistudio.google.com/apikey`** and paste it securely into that secret field (`NODE_ENV`, `PORT`, and `GEMINI_MODEL=gemini-3.5-flash-lite` are already preconfigured).
+6. Tap **Apply / Create** and wait 2–4 minutes for the deploy to finish. *(Note: Render's free plan sleeps after 15 minutes of inactivity, so the very first request after idle takes ~30–50 seconds to wake up.)*
 7. Copy your live HTTPS URL at the top of the Render service page (it looks like `https://<your-service>.onrender.com`, with **no trailing slash**).
 8. Open `<your-service-url>/api/health` in your phone browser and confirm it shows `"ok":true` and `"hasGeminiKey":true`.
 
