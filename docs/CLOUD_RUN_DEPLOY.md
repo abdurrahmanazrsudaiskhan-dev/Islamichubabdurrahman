@@ -5,8 +5,9 @@ It serves:
 - `GET /api/health` — confirms the service is online and whether `GEMINI_API_KEY` is configured (never returns the key)
 - `POST /api/ai/chat` — Islamic AI Assistant (Hanafi Fiqh, Comparative Fiqh, Research, Khutbah, Article, Speech, Shamela) in Urdu, Arabic, and English
 - `POST /api/ai/translate` — scholarly Arabic ↔ Urdu ↔ English translation
+- `POST /api/ai/transcribe` — fallback voice transcription for devices without speech services
 
-The Android APK (`ai.islamicworld.app`) must connect to a **live HTTPS deployment** of this backend via `VITE_API_BASE_URL`. Never put `GEMINI_API_KEY` inside the Android app, frontend code, or GitHub Actions variables.
+The Android APK (`ai.islamicworld.app`) must connect to a **live HTTPS deployment** of this backend via `VITE_API_BASE_URL`. Temporary AI Studio preview URLs (`ais-dev-*` / `ais-pre-*`) require login and return HTML instead of JSON, so they cannot be used inside a standalone APK. Never put `GEMINI_API_KEY` inside the Android app, frontend code, or GitHub Actions variables.
 
 ---
 
@@ -51,7 +52,7 @@ gcloud run deploy islamic-world-ai-api \
   --min-instances 0 \
   --max-instances 5 \
   --memory 512Mi \
-  --set-env-vars GEMINI_MODEL=gemini-helium \
+  --set-env-vars GEMINI_MODEL=gemini-3.5-flash-lite \
   --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
 ```
 At the end, Cloud Run prints your real HTTPS **Service URL**, for example:
@@ -90,6 +91,6 @@ You should receive a JSON response containing `"reply": "..."` (never HTML or an
 ## Security Notes
 - `GEMINI_API_KEY` lives exclusively in Cloud Run / Secret Manager — never in `VITE_*` variables or the Android APK.
 - Android blocks cleartext HTTP (`usesCleartextTraffic="false"`), so `VITE_API_BASE_URL` must use `https://`.
-- CORS on `/api/*` restricts browser/WebView origins to `https://app.islamicworld.ai`, `capacitor://`, `ionic://`, `localhost`, and `https://*.run.app`.
-- A per-IP rate limit (20 requests/minute) protects your Gemini quota on `/api/ai/*`.
+- CORS on `/api/*` restricts browser/WebView origins to `https://app.islamicworld.ai`, `capacitor://`, `ionic://`, `localhost`, `https://*.run.app`, and any comma-separated HTTPS origins configured in `ALLOWED_ORIGINS`.
+- A per-IP rate limit (20 requests/minute) with `Retry-After` headers protects your Gemini quota on `/api/ai/*`.
 - Note on Cloud Run billing: Google Cloud Run requires a linked billing account on your GCP project to deploy public services, though its free tier covers low/moderate usage when `--min-instances 0` is used.

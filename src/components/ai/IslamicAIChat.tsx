@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   History,
+  Loader2,
   Mic,
   MicOff,
   Plus,
@@ -17,7 +18,10 @@ import {
 } from 'lucide-react';
 import type { AIMode, ChatMessage, ChatThread, Language, Madhab } from '../../types/app';
 import {
+  ApiError,
+  type ApiErrorCode,
   getApiBaseUrl,
+  isApiBaseConfigured,
   postApiJson,
   saveApiBaseUrl,
   testApiHealth,
@@ -229,7 +233,13 @@ export const IslamicAIChat: React.FC<Props> = ({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [lastFailedRequest, setLastFailedRequest] = useState<{ text: string; mode: AIMode } | null>(null);
+  const [errorCode, setErrorCode] = useState<ApiErrorCode | null>(null);
+  const [lastFailedRequest, setLastFailedRequest] = useState<{
+    text: string;
+    mode: AIMode;
+    threadId: string;
+    history: { role: 'user' | 'assistant'; content: string }[];
+  } | null>(null);
   const [showSidebarPanel, setShowSidebarPanel] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'history' | 'bookmarks'>('history');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -238,6 +248,7 @@ export const IslamicAIChat: React.FC<Props> = ({
   const [transcribing, setTranscribing] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [serverUrlInput, setServerUrlInput] = useState<string>(() => getApiBaseUrl());
+  const [serverConfigured, setServerConfigured] = useState<boolean>(() => isApiBaseConfigured());
   const [testingServer, setTestingServer] = useState(false);
   const [serverTestMsg, setServerTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -245,6 +256,7 @@ export const IslamicAIChat: React.FC<Props> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const requestAbortRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -284,6 +296,7 @@ export const IslamicAIChat: React.FC<Props> = ({
 
   useEffect(() => {
     return () => {
+      requestAbortRef.current?.abort();
       recognitionRef.current?.stop();
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
@@ -304,6 +317,8 @@ export const IslamicAIChat: React.FC<Props> = ({
   const createNewChat = () => {
     setActiveThreadId(null);
     setErrorMsg(null);
+    setErrorCode(null);
+    setLastFailedRequest(null);
     setShowSidebarPanel(false);
   };
 
@@ -578,53 +593,66 @@ export const IslamicAIChat: React.FC<Props> = ({
     void startMediaRecorderFallback();
   };
 
-  const sendMessage = async (overrideText?: string, overrideMode?: AIMode) => {
+  const sendMessage = async (
+    overrideText?: string,
+    overrideMode?: AIMode,
+    retryTarget?: {
+      threadId: string;
+      history: { role: 'user' | 'assistant'; content: string }[];
+    },
+  ) => {
     const content = (overrideText ?? input).trim();
     if (!content || loading) return;
 
     const chosenMode = overrideMode ?? mode;
     setErrorMsg(null);
-    setInput('');
+    setErrorCode(null);
+    if (!retryTarget) setInput('');
 
-    const userMsg: ChatMessage = {
-      id: makeId(),
-      role: 'user',
-      content,
-      timestamp: new Date().toISOString(),
-      language: chatLang,
-      mode: chosenMode,
-    };
+    let targetThreadId = retryTarget?.threadId || activeThreadId;
+    let historyPayload: { role: 'user' | 'assistant'; content: string }[] =
+      retryTarget?.history || [];
 
-    let targetThreadId = activeThreadId;
-    let historyPayload: { role: 'user' | 'assistant'; content: string }[] = [];
-
-    if (!targetThreadId || !activeThread) {
-      targetThreadId = makeId();
-      const newThread: ChatThread = {
-        id: targetThreadId,
-        title: content.slice(0, 52),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        mode: chosenMode,
+    if (!retryTarget) {
+      const userMsg: ChatMessage = {
+        id: makeId(),
+        role: 'user',
+        content,
+        timestamp: new Date().toISOString(),
         language: chatLang,
-        messages: [userMsg],
+        mode: chosenMode,
       };
-      setThreads((prev) => [newThread, ...prev]);
-      setActiveThreadId(targetThreadId);
-    } else {
-      historyPayload = activeThread.messages
-        .filter((m) => !m.error)
-        .slice(-10)
-        .map((m) => ({ role: m.role, content: m.content }));
-      setThreads((prev) =>
-        prev.map((th) =>
-          th.id === targetThreadId
-            ? { ...th, updatedAt: new Date().toISOString(), messages: [...th.messages, userMsg] }
-            : th,
-        ),
-      );
+
+      if (!targetThreadId || !activeThread) {
+        targetThreadId = makeId();
+        const newThread: ChatThread = {
+          id: targetThreadId,
+          title: content.slice(0, 52),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          mode: chosenMode,
+          language: chatLang,
+          messages: [userMsg],
+        };
+        setThreads((prev) => [newThread, ...prev]);
+        setActiveThreadId(targetThreadId);
+      } else {
+        historyPayload = activeThread.messages
+          .filter((m) => !m.error)
+          .slice(-10)
+          .map((m) => ({ role: m.role, content: m.content }));
+        setThreads((prev) =>
+          prev.map((th) =>
+            th.id === targetThreadId
+              ? { ...th, updatedAt: new Date().toISOString(), messages: [...th.messages, userMsg] }
+              : th,
+          ),
+        );
+      }
     }
 
+    const controller = new AbortController();
+    requestAbortRef.current = controller;
     setLoading(true);
     setLastFailedRequest(null);
     try {
@@ -638,6 +666,8 @@ export const IslamicAIChat: React.FC<Props> = ({
           madhab,
         },
         chatLang,
+        55000,
+        controller.signal,
       );
 
       if (!data.reply || typeof data.reply !== 'string') {
@@ -666,13 +696,33 @@ export const IslamicAIChat: React.FC<Props> = ({
         ),
       );
     } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'server';
       const errText = err instanceof Error ? err.message : 'Something went wrong.';
+      setErrorCode(code);
       setErrorMsg(errText);
-      setLastFailedRequest({ text: content, mode: chosenMode });
+      if (targetThreadId) {
+        setLastFailedRequest({
+          text: content,
+          mode: chosenMode,
+          threadId: targetThreadId,
+          history: historyPayload,
+        });
+      }
     } finally {
+      if (requestAbortRef.current === controller) {
+        requestAbortRef.current = null;
+      }
       setLoading(false);
     }
   };
+
+  const showServerConfigBox =
+    !serverConfigured ||
+    errorCode === 'missing-base' ||
+    errorCode === 'preview-url' ||
+    errorCode === 'html-response' ||
+    errorCode === 'invalid-json' ||
+    errorCode === 'network';
 
   return (
     <div className="flex flex-col gap-4 h-[calc(100vh-10.5rem)] min-h-[580px]">
@@ -991,25 +1041,47 @@ export const IslamicAIChat: React.FC<Props> = ({
 
           {loading && (
             <div className="flex items-start">
-              <div className="rounded-2xl px-4 py-3 bg-[#F4F7F5] dark:bg-[#112622] border border-emerald-900/8 dark:border-[#C89B3C]/12 text-sm text-[#4C645B] dark:text-[#9CB7AC]">
-                {t.ai.thinking}
+              <div className="rounded-2xl px-4 py-3 bg-[#F4F7F5] dark:bg-[#112622] border border-emerald-900/8 dark:border-[#C89B3C]/12 text-sm text-[#4C645B] dark:text-[#9CB7AC] inline-flex items-center gap-3">
+                <Loader2 className="w-4 h-4 animate-spin text-[#1B4D3E] dark:text-[#E5C267] shrink-0" />
+                <span>{t.ai.thinking}</span>
+                <button
+                  type="button"
+                  onClick={() => requestAbortRef.current?.abort()}
+                  className="text-xs font-semibold text-rose-700 dark:text-rose-300 hover:underline cursor-pointer"
+                >
+                  {t.common.cancel}
+                </button>
               </div>
             </div>
           )}
 
-          {errorMsg && (
+          {(errorMsg || !serverConfigured) && (
             <div
               dir={chatLang === 'en' ? 'ltr' : 'rtl'}
-              className={`rounded-xl px-4 py-3 bg-rose-500/10 border border-rose-500/25 text-xs md:text-sm text-rose-800 dark:text-rose-200 space-y-3 ${
-                chatLang === 'ur' ? 'font-urdu leading-loose' : ''
-              }`}
+              className={`rounded-xl px-4 py-3 border text-xs md:text-sm space-y-3 ${
+                errorMsg
+                  ? 'bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-200'
+                  : 'bg-amber-500/10 border-amber-500/25 text-amber-900 dark:text-amber-200'
+              } ${chatLang === 'ur' ? 'font-urdu leading-loose' : ''}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <span className="flex-1 min-w-[200px]">{errorMsg}</span>
+                <span className="flex-1 min-w-[200px]">
+                  {errorMsg ||
+                    (chatLang === 'ur'
+                      ? 'اس اینڈرائیڈ APK میں ابھی AI بیک اینڈ سرور URL سیٹ نہیں ہے۔ نیچے اپنا پبلش شدہ HTTPS سرور لنک درج کر کے منسلک کریں:'
+                      : chatLang === 'ar'
+                        ? 'لم يتم ضبط رابط خادم AI في تطبيق Android بعد. أدخل رابط HTTPS المنشور أدناه للاتصال:'
+                        : 'No AI backend URL is configured in this Android APK yet. Connect your deployed public HTTPS backend URL below:')}
+                </span>
                 {lastFailedRequest && !loading && (
                   <button
                     type="button"
-                    onClick={() => void sendMessage(lastFailedRequest.text, lastFailedRequest.mode)}
+                    onClick={() =>
+                      void sendMessage(lastFailedRequest.text, lastFailedRequest.mode, {
+                        threadId: lastFailedRequest.threadId,
+                        history: lastFailedRequest.history,
+                      })
+                    }
                     className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer shrink-0"
                   >
                     {chatLang === 'ur' ? 'دوبارہ کوشش کریں' : chatLang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
@@ -1017,14 +1089,14 @@ export const IslamicAIChat: React.FC<Props> = ({
                 )}
               </div>
 
-              {(errorMsg.includes('VITE_API_BASE_URL') || errorMsg.includes('JSON')) && (
-                <div className="pt-2.5 border-t border-rose-500/20 space-y-2">
+              {showServerConfigBox && (
+                <div className="pt-2.5 border-t border-current/15 space-y-2">
                   <p className="text-[11px] opacity-90">
                     {chatLang === 'ur'
-                      ? 'اپنا پبلش شدہ پبلک HTTPS سرور لنک یہاں درج کر کے ٹیسٹ کریں (API کلید نہیں صرف سرور URL):'
+                      ? 'اپنا پبلش شدہ پبلک HTTPS سرور لنک یہاں درج کر کے ٹیسٹ کریں (API کلید نہیں، صرف سرور URL):'
                       : chatLang === 'ar'
-                        ? 'أدخل رابط خادمك المنشور (https://) واختبره هنا:'
-                        : 'Paste your published public HTTPS backend URL below to test & connect immediately:'}
+                        ? 'أدخل رابط خادمك المنشور (https://) واختبره هنا (ليس مفتاح API):'
+                        : 'Paste your published public HTTPS backend URL below to test & connect immediately (server URL only, never an API key):'}
                   </p>
                   <div className="flex flex-wrap gap-2" dir="ltr">
                     <input
@@ -1044,7 +1116,9 @@ export const IslamicAIChat: React.FC<Props> = ({
                         if (result.ok && result.normalizedUrl) {
                           saveApiBaseUrl(result.normalizedUrl);
                           setServerUrlInput(result.normalizedUrl);
+                          setServerConfigured(true);
                           setErrorMsg(null);
+                          setErrorCode(null);
                         }
                         setServerTestMsg({ ok: result.ok, text: result.message });
                         setTestingServer(false);

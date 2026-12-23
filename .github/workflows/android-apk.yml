@@ -65,11 +65,20 @@ jobs:
         run: |
           CLEAN_URL="$(echo "$RAW_API_BASE_URL" | tr -d '[:space:]')"
           CLEAN_URL="${CLEAN_URL%/}"
+          CLEAN_URL="${CLEAN_URL%/api}"
           if [ -z "$CLEAN_URL" ]; then
             echo "::warning::VITE_API_BASE_URL is not set in GitHub Actions Variables or Secrets. Islamic AI Chat inside the standalone Android APK needs your published HTTPS backend URL (Settings -> Secrets and variables -> Actions -> Variables -> VITE_API_BASE_URL)."
           else
             if [[ "$CLEAN_URL" != https://* ]]; then
               echo "::error::VITE_API_BASE_URL must start with https:// (Android blocks cleartext HTTP traffic)."
+              exit 1
+            fi
+            if [[ "$CLEAN_URL" == *"localhost"* || "$CLEAN_URL" == *"127.0.0.1"* || "$CLEAN_URL" == *"0.0.0.0"* ]]; then
+              echo "::error::VITE_API_BASE_URL cannot point to localhost or 127.0.0.1 in a production Android APK."
+              exit 1
+            fi
+            if [[ "$CLEAN_URL" == *"ais-dev-"* || "$CLEAN_URL" == *"ais-pre-"* ]]; then
+              echo "::error::VITE_API_BASE_URL cannot be a temporary AI Studio preview URL (ais-dev-/ais-pre- returns an auth login page instead of JSON). Deploy server.ts to Google Cloud Run (see docs/CLOUD_RUN_DEPLOY.md) and use that live HTTPS Service URL."
               exit 1
             fi
             echo "Building Android web bundle with HTTPS API base URL configured: $CLEAN_URL"
@@ -80,7 +89,7 @@ jobs:
                   echo "::warning::Backend is reachable, but hasGeminiKey is not true. Set GEMINI_API_KEY on your server."
                 fi
               else
-                echo "::warning::URL responded, but did not return valid JSON /api/health (it may be a private AI Studio preview/login URL instead of a published public backend)."
+                echo "::warning::URL responded, but did not return valid JSON /api/health (it may be a login/web page instead of the deployed backend)."
               fi
             else
               echo "::warning::Could not reach $CLEAN_URL/api/health right now (service may be cold-starting or not yet deployed)."

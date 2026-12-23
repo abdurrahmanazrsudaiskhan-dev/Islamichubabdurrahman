@@ -11,7 +11,19 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-helium';
+const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+const GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+const AI_CHAT_TIMEOUT_MS = 45_000;
+const AI_TRANSLATE_TIMEOUT_MS = 30_000;
+const AI_TRANSCRIBE_TIMEOUT_MS = 45_000;
+const ALLOWED_MADHABS = new Set(['Hanafi', 'Shafi', 'Maliki', 'Hanbali']);
+const ALLOWED_LANGUAGES = new Set(['ur', 'ar', 'en']);
+const EXTRA_ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter((o) => o.startsWith('https://')),
+);
 
 // Lazy shared server-side Gemini client (never exposed to browser or Android APK).
 // Lazy init allows /api/health to report hasGeminiKey: false cleanly instead of crashing on startup.
@@ -65,7 +77,7 @@ const ALLOWED_AUDIO_MIME_TYPES = new Set([
 const AI_RATE_LIMIT_WINDOW_MS = 60_000;
 const AI_RATE_LIMIT_MAX = 20;
 const aiRateBuckets = new Map<string, { count: number; resetAt: number }>();
-function checkAiRateLimit(ip: string): boolean {
+function checkAiRateLimit(ip: string): { allowed: boolean; remaining: number; retryAfterSec: number } {
   const now = Date.now();
   if (aiRateBuckets.size > 5000) {
     for (const [k, v] of aiRateBuckets) {
@@ -75,11 +87,76 @@ function checkAiRateLimit(ip: string): boolean {
   const bucket = aiRateBuckets.get(ip);
   if (!bucket || bucket.resetAt <= now) {
     aiRateBuckets.set(ip, { count: 1, resetAt: now + AI_RATE_LIMIT_WINDOW_MS });
-    return true;
+    return { allowed: true, remaining: AI_RATE_LIMIT_MAX - 1, retryAfterSec: 0 };
   }
-  if (bucket.count >= AI_RATE_LIMIT_MAX) return false;
+  if (bucket.count >= AI_RATE_LIMIT_MAX) {
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSec: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
+    };
+  }
   bucket.count += 1;
-  return true;
+  return { allowed: true, remaining: Math.max(0, AI_RATE_LIMIT_MAX - bucket.count), retryAfterSec: 0 };
+}
+
+class RequestTimeoutError extends Error {
+  constructor(message = 'Upstream AI request timed out.') {
+    super(message);
+    this.name = 'RequestTimeoutError';
+  }
+}
+
+function getErrorStatus(err: unknown): number {
+  if (err && typeof err === 'object' && 'status' in err && typeof (err as { status?: unknown }).status === 'number') {
+    return (err as { status: number }).status;
+  }
+  return 500;
+}
+
+function isRetryableUpstreamError(err: unknown): boolean {
+  if (err instanceof RequestTimeoutError) return true;
+  const status = getErrorStatus(err);
+  if (status === 429 || status === 502 || status === 503 || status === 504) return true;
+  const msg = err instanceof Error ? err.message : '';
+  return /ECONNRESET|ETIMEDOUT|fetch failed|high demand|temporarily unavailable/i.test(msg);
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new RequestTimeoutError()), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function runGeminiInteractionWithRetry<T>(
+  task: (model: string) => Promise<T>,
+  primaryModel: string,
+  timeoutMs: number,
+): Promise<{ result: T; modelUsed: string }> {
+  try {
+    const result = await withTimeout(task(primaryModel), timeoutMs);
+    return { result, modelUsed: primaryModel };
+  } catch (err) {
+    const status = getErrorStatus(err);
+    const msg = err instanceof Error ? err.message : '';
+    const nonRetryable = status === 400 || status === 401 || status === 403 || msg.includes('API_KEY_INVALID');
+    if (nonRetryable || !isRetryableUpstreamError(err)) {
+      throw err;
+    }
+    const nextModel =
+      primaryModel !== GEMINI_FALLBACK_MODEL ? GEMINI_FALLBACK_MODEL : primaryModel;
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    const result = await withTimeout(task(nextModel), timeoutMs);
+    return { result, modelUsed: nextModel };
+  }
 }
 
 const ISLAMIC_MODES: Record<string, string> = {
@@ -160,9 +237,14 @@ function validateChatPayload(body: unknown): {
   if (!message || message.length > 6000) {
     return { valid: false, error: 'Message must be between 1 and 6000 characters.' };
   }
-  const language = ['ur', 'ar', 'en'].includes(String(obj.language)) ? String(obj.language) : 'en';
-  const mode = typeof obj.mode === 'string' && obj.mode in ISLAMIC_MODES ? obj.mode : 'general';
-  const madhab = typeof obj.madhab === 'string' ? obj.madhab.slice(0, 40) : 'Hanafi';
+  const language = ALLOWED_LANGUAGES.has(String(obj.language)) ? String(obj.language) : 'en';
+  const requestedMode = typeof obj.mode === 'string' ? obj.mode.trim() : 'general';
+  if (!(requestedMode in ISLAMIC_MODES)) {
+    return { valid: false, error: 'Unsupported AI chat mode.' };
+  }
+  const mode = requestedMode;
+  const rawMadhab = typeof obj.madhab === 'string' ? obj.madhab.trim() : 'Hanafi';
+  const madhab = ALLOWED_MADHABS.has(rawMadhab) ? rawMadhab : 'Hanafi';
   const rawHistory = Array.isArray(obj.history) ? obj.history : [];
   const history: ChatHistoryItem[] = rawHistory
     .slice(-12)
@@ -187,24 +269,27 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   const defaultJsonParser = express.json({ limit: '1mb' });
+  const transcribeJsonParser = express.json({ limit: '8mb' });
   app.use((req, res, next) => {
     if (req.path === '/api/ai/transcribe') {
-      next();
+      transcribeJsonParser(req, res, next);
       return;
     }
     defaultJsonParser(req, res, next);
   });
 
-  // Return JSON (never Express HTML) if a client sends malformed JSON
+  // Return JSON (never Express HTML) if a client sends malformed or oversized JSON
   app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (
-      req.originalUrl.startsWith('/api') &&
-      err instanceof SyntaxError &&
-      'status' in err &&
-      (err as { status?: number }).status === 400
-    ) {
-      res.status(400).json({ error: 'Invalid JSON request body.' });
-      return;
+    if (req.originalUrl.startsWith('/api') && err && typeof err === 'object') {
+      const status = 'status' in err ? (err as { status?: number }).status : undefined;
+      if (err instanceof SyntaxError && status === 400) {
+        res.status(400).json({ error: 'Invalid JSON request body.' });
+        return;
+      }
+      if (status === 413) {
+        res.status(413).json({ error: 'Request payload is too large.' });
+        return;
+      }
     }
     next(err);
   });
@@ -262,6 +347,7 @@ async function startServer() {
         origin === 'https://localhost' ||
         origin === 'http://localhost' ||
         origin === 'http://localhost:3000' ||
+        EXTRA_ALLOWED_ORIGINS.has(origin) ||
         (origin.startsWith('https://') && origin.endsWith('.run.app'));
       if (allowed) {
         res.setHeader('Access-Control-Allow-Origin', origin);
@@ -274,6 +360,7 @@ async function startServer() {
       res.status(204).end();
       return;
     }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
@@ -313,12 +400,18 @@ async function startServer() {
       service: 'islamic-world-ai-api',
       model: GEMINI_MODEL,
       hasGeminiKey: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      modes: Object.keys(ISLAMIC_MODES),
+      languages: Array.from(ALLOWED_LANGUAGES),
     });
   });
 
   app.use('/api/ai', (req, res, next) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    if (!checkAiRateLimit(clientIp)) {
+    const limit = checkAiRateLimit(clientIp);
+    res.setHeader('X-RateLimit-Limit', String(AI_RATE_LIMIT_MAX));
+    res.setHeader('X-RateLimit-Remaining', String(limit.remaining));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSec));
       res.status(429).json({
         error: 'Too many requests. Please wait a minute and try again.',
       });
@@ -361,15 +454,20 @@ async function startServer() {
           ? `Previous conversation context:\n${conversationLines.join('\n\n')}\n\nCurrent question:\n${parsed.message}`
           : parsed.message;
 
-      const interaction = await ai.interactions.create({
-        model: GEMINI_MODEL,
-        input: combinedInput,
-        system_instruction: systemInstruction,
-        generation_config: {
-          thinking_level: 'medium',
-        },
-        store: false,
-      });
+      const { result: interaction, modelUsed } = await runGeminiInteractionWithRetry(
+        (model) =>
+          ai.interactions.create({
+            model,
+            input: combinedInput,
+            system_instruction: systemInstruction,
+            generation_config: {
+              thinking_level: 'medium',
+            },
+            store: false,
+          }),
+        GEMINI_MODEL,
+        AI_CHAT_TIMEOUT_MS,
+      );
 
       const reply = interaction.output_text?.trim();
       if (!reply) {
@@ -379,22 +477,25 @@ async function startServer() {
 
       res.json({
         reply,
-        model: GEMINI_MODEL,
+        model: modelUsed,
         mode: parsed.mode,
         language: parsed.language,
       });
     } catch (err: unknown) {
-      const status =
-        err && typeof err === 'object' && 'status' in err && typeof err.status === 'number'
-          ? err.status
-          : 500;
+      if (err instanceof RequestTimeoutError) {
+        res.status(504).json({
+          error: 'The AI service took too long to respond. Please try again.',
+        });
+        return;
+      }
+      const status = getErrorStatus(err);
       const rawMessage = err instanceof Error ? err.message : 'AI service error.';
       console.error('[/api/ai/chat] Error:', status, rawMessage);
 
-      if (status === 400 || status === 403 || rawMessage.includes('API_KEY_INVALID')) {
+      if (status === 400 || status === 401 || status === 403 || rawMessage.includes('API_KEY_INVALID')) {
         res.status(status === 403 ? 403 : 400).json({
           error:
-            'Invalid or unauthorized Gemini API key. Please check your key in Settings > Secrets.',
+            'Invalid or unauthorized Gemini API key on the server. Please verify GEMINI_API_KEY.',
         });
         return;
       }
@@ -402,6 +503,12 @@ async function startServer() {
         res.status(429).json({
           error:
             'AI request rate limit reached. Please wait a moment and try again.',
+        });
+        return;
+      }
+      if (status === 503 || status === 502) {
+        res.status(503).json({
+          error: 'The AI service is temporarily busy. Please retry in a few seconds.',
         });
         return;
       }
@@ -415,8 +522,8 @@ async function startServer() {
   app.post('/api/ai/translate', async (req, res) => {
     const body = req.body as Record<string, unknown>;
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
-    const fromLang = typeof body?.fromLang === 'string' ? body.fromLang : 'ar';
-    const toLang = typeof body?.toLang === 'string' ? body.toLang : 'ur';
+    const fromLang = typeof body?.fromLang === 'string' && ALLOWED_LANGUAGES.has(body.fromLang) ? body.fromLang : 'ar';
+    const toLang = typeof body?.toLang === 'string' && ALLOWED_LANGUAGES.has(body.toLang) ? body.toLang : 'ur';
 
     if (!text || text.length > 4000) {
       res.status(400).json({ error: 'Text must be between 1 and 4000 characters.' });
@@ -432,19 +539,24 @@ async function startServer() {
     }
 
     const langName = (c: string) =>
-      c === 'ar' ? 'Arabic' : c === 'ur' ? 'Urdu' : c === 'en' ? 'English' : 'English';
+      c === 'ar' ? 'Arabic' : c === 'ur' ? 'Urdu' : 'English';
 
     try {
-      const interaction = await ai.interactions.create({
-        model: GEMINI_MODEL,
-        input: `Translate the following text accurately from ${langName(fromLang)} to ${langName(toLang)}. Preserve Islamic terms, Quranic honorifics, and scholarly tone. Provide only the translation and, if helpful, a concise 1-2 line note on key Islamic terms.\n\nText:\n${text}`,
-        system_instruction:
-          'You are an accurate multilingual Islamic translator (Arabic, Urdu, English). Never alter Quranic or Hadith meaning. Mark translations of Quranic verses clearly as approximate meanings.',
-        generation_config: {
-          thinking_level: 'low',
-        },
-        store: false,
-      });
+      const { result: interaction } = await runGeminiInteractionWithRetry(
+        (model) =>
+          ai.interactions.create({
+            model,
+            input: `Translate the following text accurately from ${langName(fromLang)} to ${langName(toLang)}. Preserve Islamic terms, Quranic honorifics, and scholarly tone. Provide only the translation and, if helpful, a concise 1-2 line note on key Islamic terms.\n\nText:\n${text}`,
+            system_instruction:
+              'You are an accurate multilingual Islamic translator (Arabic, Urdu, English). Never alter Quranic or Hadith meaning. Mark translations of Quranic verses clearly as approximate meanings.',
+            generation_config: {
+              thinking_level: 'low',
+            },
+            store: false,
+          }),
+        GEMINI_MODEL,
+        AI_TRANSLATE_TIMEOUT_MS,
+      );
 
       const translation = interaction.output_text?.trim();
       if (!translation) {
@@ -453,20 +565,26 @@ async function startServer() {
       }
       res.json({ translation });
     } catch (err) {
+      if (err instanceof RequestTimeoutError) {
+        res.status(504).json({ error: 'Translation timed out. Please try again.' });
+        return;
+      }
       console.error('[/api/ai/translate] Error:', err);
       res.status(500).json({ error: 'Translation failed. Please try again.' });
     }
   });
 
   // Audio transcription endpoint (fallback when device lacks Web Speech API or Google Speech Services)
-  app.post('/api/ai/transcribe', express.json({ limit: '8mb' }), async (req, res) => {
+  app.post('/api/ai/transcribe', async (req, res) => {
     const body = req.body as Record<string, unknown>;
-    const rawBase64 = typeof body?.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+    const rawInput = typeof body?.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+    const commaIdx = rawInput.startsWith('data:') ? rawInput.indexOf(',') : -1;
+    const rawBase64 = (commaIdx >= 0 ? rawInput.slice(commaIdx + 1) : rawInput).replace(/\s+/g, '');
     const rawMime = typeof body?.mimeType === 'string' ? body.mimeType.split(';')[0].trim().toLowerCase() : 'audio/webm';
-    const language = ['ur', 'ar', 'en'].includes(String(body?.language)) ? String(body.language) : 'ur';
+    const language = ALLOWED_LANGUAGES.has(String(body?.language)) ? String(body?.language) : 'ur';
 
-    if (!rawBase64 || rawBase64.length > 7_500_000) {
-      res.status(400).json({ error: 'Audio clip is missing or too large (max ~5 MB).' });
+    if (!rawBase64 || rawBase64.length > 7_500_000 || !/^[A-Za-z0-9+/=]+$/.test(rawBase64)) {
+      res.status(400).json({ error: 'Audio clip is missing, invalid, or too large (max ~5 MB).' });
       return;
     }
     const mimeType = ALLOWED_AUDIO_MIME_TYPES.has(rawMime) ? rawMime : 'audio/webm';
@@ -488,21 +606,24 @@ async function startServer() {
           : 'Transcribe this spoken audio accurately. Return only the transcribed text.';
 
     try {
-      const interaction = await audioAi.interactions.create({
-        model: 'gemini-3.5-transcribe',
-        input: [
-          {
-            type: 'audio',
-            data: rawBase64,
-            mime_type: mimeType,
-          },
-          {
-            type: 'text',
-            text: langHint,
-          },
-        ],
-        store: false,
-      });
+      const interaction = await withTimeout(
+        audioAi.interactions.create({
+          model: 'gemini-3.5-transcribe',
+          input: [
+            {
+              type: 'audio',
+              data: rawBase64,
+              mime_type: mimeType,
+            },
+            {
+              type: 'text',
+              text: langHint,
+            },
+          ],
+          store: false,
+        }),
+        AI_TRANSCRIBE_TIMEOUT_MS,
+      );
 
       const text = interaction.output_text?.trim() || '';
       if (!text) {
@@ -511,6 +632,10 @@ async function startServer() {
       }
       res.json({ text });
     } catch (err) {
+      if (err instanceof RequestTimeoutError) {
+        res.status(504).json({ error: 'Voice transcription timed out. Please try again.' });
+        return;
+      }
       console.error('[/api/ai/transcribe] Error:', err);
       res.status(500).json({ error: 'Voice transcription failed. Please try again.' });
     }
