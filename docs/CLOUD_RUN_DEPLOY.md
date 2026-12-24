@@ -26,6 +26,8 @@ The standalone Android APK (`ai.islamicworld.app`) must connect to a **public HT
 
 ## Alternative: Deploy to Google Cloud Run (Free-Tier Eligible)
 
+*(Note: Google Cloud Run has a generous free tier when scaled to zero with `--min-instances 0`, though Google Cloud requires linking a billing account to enable Cloud Run / Secret Manager. If you want a free tier without adding a billing card, use the Render Blueprint option above.)*
+
 Run these commands inside **Google Cloud Shell** (`https://shell.cloud.google.com`) on your phone browser:
 
 ```bash
@@ -75,5 +77,5 @@ Copy the exact HTTPS Service URL printed by Cloud Run (no trailing slash).
 ## Security Notes
 - `GEMINI_API_KEY` stays strictly on the backend server (Render Environment or Cloud Run Secret Manager) — never inside the Android APK or `VITE_*` variables.
 - Android blocks cleartext HTTP (`usesCleartextTraffic="false"`), so `VITE_API_BASE_URL` must use `https://`.
-- CORS allows `https://app.islamicworld.ai`, `capacitor://`, `ionic://`, `localhost`, `https://*.run.app`, and any comma-separated HTTPS origins in `ALLOWED_ORIGINS`.
+- CORS allows only `https://app.islamicworld.ai`, `capacitor://localhost`, `capacitor://app.islamicworld.ai`, `ionic://localhost`, `localhost`, and any comma-separated HTTPS origins explicitly added in `ALLOWED_ORIGINS`.
 - Per-IP rate limiting (20 requests/minute with `Retry-After` headers) protects your Gemini quota.

@@ -338,14 +338,14 @@ async function startServer() {
     const origin = req.headers.origin;
     if (origin) {
       const allowed =
-        origin.startsWith('capacitor://') ||
-        origin.startsWith('ionic://') ||
+        origin === 'capacitor://localhost' ||
+        origin === 'capacitor://app.islamicworld.ai' ||
+        origin === 'ionic://localhost' ||
         origin === 'https://app.islamicworld.ai' ||
         origin === 'https://localhost' ||
         origin === 'http://localhost' ||
         origin === 'http://localhost:3000' ||
-        EXTRA_ALLOWED_ORIGINS.has(origin) ||
-        (origin.startsWith('https://') && origin.endsWith('.run.app'));
+        EXTRA_ALLOWED_ORIGINS.has(origin);
       if (allowed) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
